@@ -1,0 +1,3132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f2">
+<title>近侍交代表 · 今日の近侍</title>
+<meta name="description" content="刀剣乱舞 近侍交代表 —— 自由时长排班、可自定义交接时刻与默认班次天数，特殊日单独轮值，支持云端同步。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="近侍交代表 · 今日の近侍">
+<meta property="og:description" content="自由时长的近侍当番表：可自定义每班天数与交接时刻，特殊日单独轮值，名簿用完即留空。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23fbf8f2'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%23ab8b57' stroke-width='2.2'/%3E%3Ctext x='32' y='39' font-size='17' text-anchor='middle' fill='%2326303f' font-family='serif'%3E侍%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --ink:#26303f; --ink2:#5f6b7d; --ink3:#8c97a6;
+    --gold:#ab8b57; --gold-l:#ddcdab; --gold-bg:#f6efe1;
+    --fuji:#6f6096; --fuji-bg:#f1eef7;
+    --paper:#fbf8f2; --card:#fffdf8; --line:#e7e0d1; --line2:#f0eade;
+    --red:#a8626a;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Noto Sans SC","Noto Serif SC",-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft Yahei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  html,body{ height:100%; }
+  body{ overflow:hidden; }
+  .app{
+    max-width:560px; margin:0 auto; height:100vh; height:100dvh;
+    background:var(--paper); padding-bottom:96px; position:relative;
+    overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch;
+  }
+  button, a, input, select, .row, .cell, .day{ touch-action:manipulation; }
+  .serif{ font-family:"Noto Serif SC","Noto Serif CJK SC",serif; }
+
+  /* ---------- appbar ---------- */
+  .appbar{
+    position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 18px 12px;
+    background:rgba(251,248,242,.94);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line2);
+  }
+  .brand-jp{ font-family:"Noto Serif SC",serif; font-size:17px; font-weight:600; letter-spacing:.16em; }
+  .brand-sub{ font-size:10.5px; letter-spacing:.16em; color:var(--gold); margin-top:3px; }
+  .seal{
+    width:34px; height:34px; border:1px solid var(--gold); border-radius:50%;
+    color:var(--gold); font-family:"Noto Serif SC",serif; font-size:10px; line-height:1.05;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; letter-spacing:.05em;
+    opacity:.9;
+  }
+
+  .view{ padding:0 0 8px; }
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative; margin:16px 16px 0; padding:20px 20px 18px;
+    background:linear-gradient(170deg,#fffdf8 0%,#f8f2e6 100%);
+    border:1px solid var(--line); border-radius:18px;
+    box-shadow:0 14px 30px -24px rgba(38,48,63,.75);
+    overflow:hidden;
+  }
+  .hero::after{
+    content:""; position:absolute; inset:7px; border:1px solid rgba(221,205,171,.55);
+    border-radius:12px; pointer-events:none;
+  }
+  .hero-meta{ display:flex; justify-content:space-between; align-items:baseline; font-size:11px; letter-spacing:.12em; color:var(--ink3); }
+  .hero-kicker{ margin-top:16px; font-size:10.5px; letter-spacing:.32em; color:var(--gold); }
+  .hero-name{
+    font-family:"Noto Serif SC",serif; font-weight:700; letter-spacing:.05em;
+    font-size:44px; line-height:1.16; margin:6px 0 8px;
+    word-break:break-word;
+  }
+  .hero-name.sm{ font-size:34px; }
+  .hero-range{ font-size:12.5px; color:var(--ink2); letter-spacing:.06em; }
+  .hero-range b{ color:var(--ink); font-weight:500; }
+  .badges{ display:flex; gap:6px; flex-wrap:wrap; margin-top:11px; }
+  .badge{
+    font-size:10.5px; letter-spacing:.08em; padding:3.5px 9px; border-radius:999px;
+    border:1px solid var(--gold-l); background:var(--gold-bg); color:#8a6f42;
+  }
+  .badge.fuji{ border-color:#d9d2ea; background:var(--fuji-bg); color:var(--fuji); }
+  .hero.clickable{ cursor:pointer; }
+  .hero-edit-btn{ margin-top:14px; }
+  .hint-link{
+    border:none; background:transparent; padding:0; font-family:inherit;
+    font-size:10.5px; line-height:1.7; letter-spacing:.02em; color:var(--ink3);
+    cursor:pointer; text-align:left; width:calc(100% - 40px);
+  }
+  .hint-link b{ color:var(--ink); font-weight:500; text-decoration:underline; text-underline-offset:3px; }
+  .unassigned{ color:#aab2bd; font-weight:400; }
+  .roster-end{ color:#aab2bd; font-size:11px; }
+  .hero-edit-btn{ width:100%; margin-top:14px; }
+
+  /* ---------- panels ---------- */
+  .panel{
+    margin:12px 16px 0; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:16px 16px 14px;
+  }
+  .panel-label{ font-size:10.5px; letter-spacing:.26em; color:var(--gold); margin-bottom:10px; }
+  .count{
+    display:flex; align-items:flex-end; justify-content:space-between; gap:10px;
+  }
+  .count-big{
+    font-family:"Noto Serif SC",serif; font-size:24px; letter-spacing:.04em; line-height:1.1;
+  }
+  .count-sub{ font-size:11px; color:var(--ink3); letter-spacing:.06em; margin-top:6px; }
+  .count-right{ text-align:right; font-size:11.5px; color:var(--ink2); line-height:1.7; }
+  .count-right b{ display:block; font-size:13px; color:var(--ink); font-weight:500; letter-spacing:.04em; }
+
+  /* ---------- 7day strip ---------- */
+  .strip{ display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .day{
+    border:none; background:transparent; padding:0; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:5px;
+    font-family:inherit; color:inherit;
+  }
+  .day .wd{ font-size:9.5px; color:var(--ink3); letter-spacing:.1em; }
+  .day .dd{ font-size:13px; font-family:"Noto Serif SC",serif; }
+  .day .nm{
+    font-size:9px; line-height:1.15; text-align:center; min-height:22px;
+    display:flex; align-items:center; justify-content:center; word-break:break-all;
+  }
+  .day.now .dd{ color:#fff; background:var(--ink); width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+  .day.now .wd{ color:var(--ink); }
+
+  /* ---------- list rows ---------- */
+  .rows{ margin:0 16px; }
+  .month-head{
+    display:flex; align-items:center; gap:10px; margin:18px 2px 8px;
+    font-size:11px; letter-spacing:.2em; color:var(--gold);
+  }
+  .month-head::after{ content:""; flex:1; height:0; border-top:1px solid var(--line2); }
+  .row{
+    width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+    padding:13px 14px; margin-bottom:7px; cursor:pointer;
+    background:var(--card); border:1px solid var(--line); border-radius:13px;
+    font-family:inherit; color:inherit;
+  }
+  .row.now{ border-color:#cbbf9f; box-shadow:0 8px 18px -16px rgba(38,48,63,.8); }
+  .row-d{ flex:0 0 52px; font-family:"Noto Serif SC",serif; }
+  .row-d b{ display:block; font-size:14px; font-weight:600; letter-spacing:.02em; }
+  .row-d span{ font-size:9.5px; color:var(--ink3); letter-spacing:.06em; }
+  .row-mid{ flex:1; min-width:0; }
+  .row-flow{ font-size:13px; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row-flow i{ color:var(--gold); font-style:normal; padding:0 4px; }
+  .row-sub{ font-size:10px; color:var(--ink3); margin-top:4px; letter-spacing:.04em; }
+  .row-tag{ flex:0 0 auto; font-size:9.5px; color:var(--red); letter-spacing:.06em; text-align:right; }
+  .row-tag .sp-borrow{ display:block; margin-top:4px; font-style:normal; font-size:9px; color:#7d6a9c; letter-spacing:.02em; }
+  /* 特殊日 1 日班：视觉上从属于它所在的长班 */
+  .row.sub{
+    margin-left:26px; width:calc(100% - 26px); position:relative;
+    background:#fdfbf6; border-style:dashed; border-color:#ded3bd;
+  }
+  .row.sub::before{
+    content:''; position:absolute; left:-16px; top:-9px; bottom:50%;
+    width:12px; border-left:1px solid #ded3bd; border-bottom:1px solid #ded3bd;
+    border-radius:0 0 0 8px;
+  }
+  .row.sub .row-d b{ font-size:12.5px; color:var(--ink2); }
+  .dot{ display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:4px; vertical-align:1px; }
+
+  /* ---------- calendar ---------- */
+  .calbar{ display:flex; align-items:center; justify-content:space-between; margin:16px 16px 4px; }
+  .calbar .m{ font-family:"Noto Serif SC",serif; font-size:19px; letter-spacing:.06em; }
+  .calbar .m small{ font-size:11px; letter-spacing:.1em; color:var(--ink3); margin-left:6px; }
+  .navbtn{
+    border:1px solid var(--line); background:var(--card); color:var(--ink2);
+    width:32px; height:32px; border-radius:50%; font-size:15px; cursor:pointer; line-height:1;
+  }
+  .cal-wrap{ margin:8px 12px 0; }
+  .wd-row{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); margin-bottom:4px; }
+  .wd-row div{ text-align:center; font-size:10px; color:var(--ink3); letter-spacing:.1em; padding:4px 0; }
+  .wd-row div:first-child{ color:#b98a8a; }
+  .wd-row div:last-child{ color:#8a97b9; }
+  .grid{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+  .cell{
+    position:relative; aspect-ratio:1/1.16; border-radius:10px; border:1px solid transparent;
+    background:var(--card); cursor:pointer; padding:5px 3px 3px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:2px;
+    font-family:inherit; color:inherit; overflow:hidden;
+  }
+  @supports not (aspect-ratio: 1/1.16){ .cell{ min-height:52px } }
+  .cell .dn{ font-family:"Noto Serif SC",serif; font-size:12px; color:var(--ink2); line-height:1; }
+  .cell .nm{ font-size:8.5px; line-height:1.1; letter-spacing:-.02em; text-align:center; font-weight:500; }
+  .cell .st{ position:absolute; top:2px; right:3px; font-size:7px; color:var(--red); }
+  .cell.today{ border-color:var(--ink); background:#fff; }
+  .cell.today .dn{ color:var(--ink); font-weight:600; }
+  .cell.sp{ background:#fdf6ef; }
+  .cell.none .nm{ color:#cfd6de; }
+  .legend{ display:flex; flex-wrap:wrap; gap:9px 14px; margin:16px 18px 0; }
+  .legend span{ font-size:10.5px; color:var(--ink2); letter-spacing:.04em; }
+
+  /* ---------- desktop site ---------- */
+  @media (min-width: 760px){
+    body{
+      background:
+        radial-gradient(120% 70% at 50% -10%, #f7f2e7 0%, #ece5d6 55%, #e3dccb 100%) fixed;
+    }
+    .app{
+      max-width:680px; height:calc(100dvh - 40px); margin:20px auto;
+      border:1px solid var(--line); border-radius:16px;
+      box-shadow:0 1px 0 rgba(255,255,255,.7) inset, 0 24px 70px rgba(38,48,58,.14);
+      scrollbar-width:thin;
+    }
+    .app::-webkit-scrollbar{ width:8px; }
+    .app::-webkit-scrollbar-thumb{ background:#ded5c2; border-radius:8px; }
+    .tabbar{ max-width:680px; bottom:20px; border-radius:0 0 16px 16px; }
+    .cell{ aspect-ratio:1 / .8; }
+    .cell .nm{ font-size:10px; }
+    .cell .dn{ font-size:13px; }
+    .mask{ bottom:20px; }
+    .mask .sheet{ border-radius:18px 18px 0 0; max-width:560px; }
+    .row:hover{ background:#fdfaf3; }
+    .cell:hover{ background:#fbf7ee; }
+    .day:hover{ background:#fdfaf3; }
+  }
+
+  /* ---------- pickers ---------- */
+  .roster-flow{ font-size:13px; color:var(--ink2); line-height:1.95; letter-spacing:.02em; }
+  .roster-flow i{ font-style:normal; color:var(--gold); margin:0 5px; font-size:11px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+  .chip{
+    border:1px solid var(--line); background:#fff; color:var(--ink2); font-family:inherit;
+    font-size:12px; padding:7px 11px; border-radius:999px; cursor:pointer; letter-spacing:.03em;
+  }
+  .chip:active{ background:#f6f1e6; }
+  .chip.on{ border-color:var(--gold); background:#fdf6e9; color:var(--ink); }
+  .setbtn{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:138px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink); font-family:inherit;
+    font-size:13.5px; padding:11px 12px; border-radius:10px; cursor:pointer; letter-spacing:.04em;
+  }
+  .setbtn b{ font-weight:500; font-variant-numeric:tabular-nums; }
+  .setbtn i{ font-style:normal; color:var(--gold); font-size:12px; }
+  .setbtn:active{ background:#f7f2e7; }
+  .pickgrid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:6px 0 10px; }
+  .pick{
+    border:1px solid var(--line); background:#fff; color:var(--ink2); font-family:inherit; font-size:13px;
+    padding:11px 0; border-radius:10px; cursor:pointer; font-variant-numeric:tabular-nums;
+  }
+  .pick.on{ border-color:var(--gold); background:#fdf6e9; color:var(--ink); font-weight:600; }
+  .pick:active{ background:#f6f1e6; }
+  .picklist{ display:flex; flex-direction:column; gap:8px; padding:6px 0 10px; }
+  .picklist button{
+    text-align:left; border:1px solid var(--line); background:#fff; color:var(--ink);
+    font-family:inherit; font-size:14px; padding:13px 14px; border-radius:11px; cursor:pointer; letter-spacing:.04em;
+  }
+  .picklist button.on{ border-color:var(--gold); background:#fdf6e9; font-weight:600; }
+  .dc-grid{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:2px 0 10px; }
+  .dc{
+    border:1px solid var(--line); background:#fff; color:var(--ink2); font-family:inherit; font-size:13px;
+    padding:10px 0; border-radius:9px; cursor:pointer; font-variant-numeric:tabular-nums;
+  }
+  .dc.on{ border-color:var(--gold); background:#fdf6e9; color:var(--ink); font-weight:600; }
+  .dc:active{ background:#f6f1e6; }
+
+  /* ---------- settings ---------- */
+  .card{ margin:12px 16px 0; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 15px; }
+  .card h3{ margin:0 0 12px; font-size:11px; letter-spacing:.24em; color:var(--gold); font-weight:500; }
+  .field{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line2); }
+  .field:last-child{ border-bottom:none; }
+  .field label{ font-size:12.5px; color:var(--ink2); letter-spacing:.04em; }
+  .field .ctl{ display:flex; align-items:center; gap:8px; }
+  .fieldcol{ display:flex; flex-direction:column; gap:8px; padding:10px 0; border-bottom:1px solid var(--line2); }
+  .fieldcol label{ font-size:12.5px; color:var(--ink2); letter-spacing:.04em; }
+  .input, select{
+    font-family:inherit; font-size:13px; color:var(--ink); letter-spacing:.02em;
+    background:#fff; border:1px solid var(--line); border-radius:9px; padding:7px 10px;
+    outline:none; max-width:180px;
+  }
+  .input:focus, select:focus{ border-color:var(--gold); }
+  .roster-row{ display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--line2); }
+  .roster-row:last-of-type{ border-bottom:none; }
+  .roster-row .idx{ width:18px; font-family:"Noto Serif SC",serif; font-size:11px; color:var(--ink3); }
+  .roster-row input{ flex:1; }
+  .mini{
+    border:1px solid var(--line); background:#fff; color:var(--ink2); border-radius:9px;
+    width:32px; height:32px; font-size:13px; cursor:pointer; line-height:1; padding:0; flex:0 0 auto;
+  }
+  .mini:active{ background:var(--gold-bg); }
+  .addbtn{
+    width:100%; margin-top:10px; padding:10px; border-radius:11px; cursor:pointer;
+    border:1px dashed var(--gold-l); background:#fffdf7; color:#8a6f42;
+    font-family:inherit; font-size:12px; letter-spacing:.14em;
+  }
+  .sp-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line2); }
+  .sp-row:last-child{ border-bottom:none; }
+  .sp-row .it{ flex:1; min-width:0; }
+  .sp-row .it b{ font-size:12.5px; font-weight:500; letter-spacing:.03em; }
+  .sp-row .it small{ display:block; font-size:10px; color:var(--ink3); margin-top:3px; letter-spacing:.03em; }
+  .sw{ position:relative; width:38px; height:22px; border-radius:999px; background:#e2dccd; flex:0 0 auto; cursor:pointer; transition:.2s; border:none; }
+  .sw::after{ content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .sw.on{ background:var(--fuji); }
+  .sw.on::after{ left:19px; }
+  .hint{ font-size:10.5px; color:var(--ink3); line-height:1.7; letter-spacing:.02em; }
+  .danger{ color:var(--red); border-color:#e8d3d4; }
+
+  /* ---------- tabbar ---------- */
+  .tabbar{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:100%; max-width:560px;
+    display:grid; grid-template-columns:repeat(4,1fr);
+    background:rgba(251,248,242,.96); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-top:1px solid var(--line); padding:7px 0 calc(7px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  .tabbar button{
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none; border:none; font-family:inherit; cursor:pointer;
+    color:var(--ink3); font-size:10px; letter-spacing:.12em; padding:5px 0;
+  }
+  .tabbar svg{ width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .tabbar button.on{ color:var(--ink); }
+  .tabbar button.on svg{ stroke:var(--gold); }
+  .tabbar button:active{ opacity:.6; }
+
+  /* ---------- sheet ---------- */
+  .mask{
+    position:fixed; inset:0; z-index:50; background:rgba(38,48,63,.34);
+    opacity:0; pointer-events:none; visibility:hidden; transition:opacity .22s, visibility 0s linear .22s; display:flex; align-items:flex-end; justify-content:center;
+  }
+  .mask.on{ opacity:1; pointer-events:auto; visibility:visible; transition:opacity .22s, visibility 0s; }
+  .sheet{
+    width:100%; max-width:560px; background:var(--paper); border-radius:20px 20px 0 0;
+    padding:18px 18px 0;
+    max-height:88vh; max-height:88dvh;
+    display:flex; flex-direction:column; overflow:hidden;
+    transform:translateY(18px); transition:.22s;
+  }
+  /* 内容区独立滚动，吸底操作栏不再压在内容上 */
+  .sheet-body{
+    flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain; padding-bottom:6px;
+  }
+  .mask.on .sheet{ transform:translateY(0); }
+  .sheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .sheet-title{ font-family:"Noto Serif SC",serif; font-size:15px; letter-spacing:.12em; }
+  .x{ border:none; background:transparent; font-size:20px; color:var(--ink3); cursor:pointer; line-height:1; padding:0 4px; }
+  .kv{ display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--line2); font-size:12.5px; }
+  .kv span{ color:var(--ink3); letter-spacing:.06em; }
+  .kv b{ font-weight:500; letter-spacing:.03em; }
+  .field-label{ display:block; margin:16px 0 7px; font-size:10.5px; letter-spacing:.2em; color:var(--gold); }
+  .input.full{ width:100%; max-width:none; padding:11px 12px; font-size:15px; }
+  .sheet-actions{
+    display:flex; gap:10px; margin-top:10px;
+    flex:0 0 auto; position:relative; z-index:2;
+    background:var(--paper);
+    border-top:1px solid var(--line2);
+    padding:12px 0 calc(14px + env(safe-area-inset-bottom));
+  }
+  /* 特殊日 1 日班：天数锁定提示 */
+  .chips.locked .chip.dis{ opacity:.34; }
+  .chips.locked .chip.dis, .setbtn[disabled]{ cursor:not-allowed; }
+  .setbtn[disabled]{ pointer-events:none; }
+  .sp-lock{
+    margin-top:10px; padding:10px 12px; border-radius:10px;
+    background:#fbf3f4; border:1px solid #ecd6d8;
+  }
+  .sp-lock b{ display:block; font-size:12px; color:#a8626a; letter-spacing:.06em; font-weight:600; }
+  .sp-lock p{ margin:5px 0 0; font-size:11.5px; line-height:1.85; color:var(--ink2); }
+  @keyframes spflash{ 0%,100%{ box-shadow:0 0 0 0 rgba(168,98,106,0) } 40%{ box-shadow:0 0 0 3px rgba(168,98,106,.28) } }
+  .sp-lock.flash{ animation:spflash .6s ease; }
+  .btn{
+    flex:1; padding:12px; border-radius:12px; font-family:inherit; font-size:13px; letter-spacing:.1em;
+    cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink2);
+  }
+  .btn.primary{ background:var(--ink); border-color:var(--ink); color:#fff; }
+  .btn.ghost{ background:#fff; }
+  .seg{ display:flex; gap:6px; }
+  .seg button{
+    flex:1; padding:8px; border-radius:9px; border:1px solid var(--line); background:#fff;
+    font-family:inherit; font-size:12px; color:var(--ink2); cursor:pointer;
+    white-space:nowrap; letter-spacing:.02em;
+  }
+  .seg button.on{ background:var(--fuji-bg); border-color:#d4cbe8; color:var(--fuji); }
+  .empty{ margin:40px 24px; text-align:center; color:var(--ink3); font-size:12.5px; line-height:2; letter-spacing:.05em; }
+
+  /* ---------- 时分选择 ---------- */
+  .hm-title{ font-size:10.5px; letter-spacing:.2em; color:var(--gold); margin:12px 0 2px; }
+  .pickgrid.scroll{ max-height:208px; overflow-y:auto; padding-right:4px; }
+  .pickgrid.scroll .pick{ padding:9px 0; font-size:12.5px; }
+  .ho-btns{ display:flex; gap:8px; margin:12px 0 2px; }
+  .ho-btns .btn{ flex:1; padding:10px 8px; font-size:12px; }
+  .ho-tag{ font-size:10px; color:var(--fuji); letter-spacing:.06em; }
+  .ho-note{ font-size:10.5px; color:var(--ink3); line-height:1.7; margin-top:8px; }
+
+  /* ---------- 云端登录 ---------- */
+  .cloud-msg{ font-size:11.5px; line-height:1.7; margin-top:8px; min-height:16px; color:var(--red); word-break:break-all; }
+  .cloud-msg.ok{ color:#5d7a52; }
+  .cloud-actions{ display:flex; gap:10px; margin-top:12px; }
+  .cloud-actions .btn{ flex:1; }
+  details.guide{ margin-top:14px; border-top:1px solid var(--line2); padding-top:10px; }
+  details.guide summary{ font-size:12px; color:var(--gold); cursor:pointer; letter-spacing:.08em; list-style:none; }
+  details.guide summary::-webkit-details-marker{ display:none; }
+  details.guide summary::before{ content:"▸ "; }
+  details.guide[open] summary::before{ content:"▾ "; }
+  details.guide .gbody{ font-size:11.5px; color:var(--ink2); line-height:1.85; margin-top:10px; }
+  details.guide .gbody p{ margin:0 0 8px; }
+  details.guide code{ background:var(--gold-bg); border-radius:5px; padding:1px 5px; font-size:10.5px; word-break:break-all; }
+  details.guide pre{ background:#f4efe3; border:1px solid var(--line); border-radius:10px; padding:10px 12px; overflow-x:auto; font-size:10.5px; line-height:1.7; white-space:pre-wrap; word-break:break-all; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <div>
+      <div class="brand-jp">近侍交代表</div>
+      <div class="brand-sub" id="appbarSub">交接时刻 · 自由时长排班</div>
+    </div>
+    <div class="seal">近<br>侍</div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <nav class="tabbar" id="tabbar">
+    <button type="button" data-tab="today">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.8 5.8l1.4 1.4M16.8 16.8l1.4 1.4M18.2 5.8l-1.4 1.4M7.2 16.8l-1.4 1.4"/></svg>
+      <span>今日</span>
+    </button>
+    <button type="button" data-tab="schedule">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      <span>排班</span>
+    </button>
+    <button type="button" data-tab="calendar">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3M16 3.5v3"/></svg>
+      <span>日历</span>
+    </button>
+    <button type="button" data-tab="settings">
+      <svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+      <span>设定</span>
+    </button>
+  </nav>
+</div>
+
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* =======================================================================
+   近侍交代表 — 轮换小程序
+   数据：localStorage（单机保存）
+   ======================================================================= */
+const LS = 'kinshi_roster_v3';
+const CFG_LS = 'kinshi_supabase_cfg_v1';
+const WD = ['日','一','二','三','四','五','六'];
+const PALETTE = ['#8c6f4a','#5b6b8c','#7a6a9b','#6f8161','#a8626a','#4f7f82','#94764f','#6b6b6b'];
+/* 春節（旧暦1/1）*/
+const SPRING = {
+  2026:'2026-02-17', 2027:'2027-02-06', 2028:'2028-01-26', 2029:'2029-02-13', 2030:'2030-02-03',
+  2031:'2031-01-23', 2032:'2032-02-11', 2033:'2033-01-31', 2034:'2034-02-19', 2035:'2035-02-08'
+};
+
+/* ---------------- 工具 ---------------- */
+const pad = n => String(n).padStart(2,'0');
+const ymd = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const parseYMD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d, 12, 0, 0); };
+const fmtDate = dt => ymd(dt.getFullYear(), dt.getMonth()+1, dt.getDate());
+const addDays = (dt,n) => { const x = new Date(dt); x.setDate(x.getDate()+n); return x; };
+const dayDiff = (a,b) => Math.round((parseYMD(b) - parseYMD(a)) / 86400000);
+const mod = (n,m) => ((n % m) + m) % m;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = ds => { const [y,m,d] = ds.split('-').map(Number); return `${m}/${d}`; };
+const mdLong = ds => { const [y,m,d] = ds.split('-').map(Number); return `${y}.${pad(m)}.${pad(d)}`; };
+const dateLong = ds => { const [y,m,d] = ds.split('-').map(Number); const dt = parseYMD(ds); return `${y}年${m}月${d}日（${wdName(dt.getDay())}）`; };
+const abbr = n => n.length <= 3 ? n : n.slice(0,2);
+
+/* ==================== 语言（中文 / 日本語） ====================
+   所有界面文案统一走 t(key, vars)；用户数据（近侍名、自定义特殊日名）不翻译。
+   lang 保存在 state.lang，随云端同步；旧数据缺失时按浏览器语言判断。 */
+const LANGS = ['zh','ja'];
+const WD_JA = ['日','月','火','水','木','金','土'];
+function detectLang(){
+  try{
+    const nav = String((navigator.language || navigator.userLanguage || '')) + ' ' + ((navigator.languages || []).join(' '));
+    return /(^|\s|\b)ja([-\s]|$)/i.test(nav) ? 'ja' : 'zh';
+  }catch(e){ return 'zh'; }
+}
+function L(){
+  if(state && state.lang === 'ja') return 'ja';
+  if(state && state.lang === 'zh') return 'zh';
+  return detectLang();
+}
+const isJa = () => L() === 'ja';
+const I18N = {
+  zh: {
+    'doc.title':'近侍交代表 · 今日近侍',
+    'brand':'近侍交代表',
+    'sub.title':'{t} 交接',
+    'handoverSuffix':'{t} 交接',
+    'tab.today':'今日','tab.schedule':'排班','tab.calendar':'日历','tab.settings':'设定',
+    'unassigned':'未安排','abbr.blank':'未','unit.items':'{n} 件',
+    'err.render':'显示错误：{e}',
+
+    'today.emptyNoRoster':'名簿为空。<br>先在「设定」里添加近侍，再开始排班。',
+    'btn.goSettings':'去设定页添加近侍',
+    'today.emptyNoSlot':'这一天没有自动班次（名簿可能已用完，或处于空档）。<br>名簿耗尽后不会自动补空班；可直接为今天新增一个班次，或从今天开始新的排班。',
+    'btn.addToday':'为今天新增班次','btn.beginToday':'从今天开始排班','btn.adjustAnchor':'调整起算日 / 名簿',
+    'today.kicker':'今日近侍','today.kickerBlank':'今日近侍（未安排）',
+    'today.heroRange':'就任日 <b>{a} – {b}</b>','today.dayN':'第 {n} 天','today.sinceHandover':'· 今日 {t} 起就任',
+    'badge.one':'一日交代','badge.days':'{n}日交代','badge.manual':'手动设定','badge.blank':'名簿已用完 / 未安排',
+    'badge.carve':'含特殊日 {d}','listSep':'・',
+    'btn.editToday':'修改当日近侍 / 班次','btn.assignToday':'为今天安排近侍',
+    'today.prevNote':'{t} 已交接 ｜ 白天为 <b style="color:{c}">{name}</b>（点击修改）',
+    'panel.next':'距下次交接','countdown':'{d}天 {h}小时 {m}分','next.person':'下一位近侍',
+    'panel.week':'七日近侍','section.upcoming':'之后的交接',
+    'panel.roster':'近侍名簿（按顺序续排，用完即止）','roster.end':'名簿结束（不循环）','roster.none':'尚未添加近侍',
+    'roster.summary':'起算 {a}（{p}）・ {t} 交接 ・ 默认 {n} 日（仅作用于未手动指定的班次）',
+    'btn.editRoster':'编辑名簿与设定',
+    'row.range':'就任 {a}–{b}（{d}）','row.rangeOne':'就任 {a}（{d}）','row.carve':'含特殊日 {d}（另成 1 日班）','row.carveN':'含特殊日 {d}（另成 {n} 班・共 {m}）','row.manual':'手动近侍','row.hoOverride':'时刻单独',
+    'row.rangeCustom':'时长自定义','row.custom':'新增','row.blank':'未安排（可点此指定）',
+    'row.interposed':'夹在 {a}–{b} 之中','row.borrowed':'由长班近侍兼任','row.spStandalone':'独立担当',
+    'sp.lockTitle':'这一班只有 1 天','sp.lockNote':'这一天设了特殊日，固定单独成 1 日班；年日与人数不变，长班也不会被截短。想改这一天的时长，先关掉该特殊日。','btn.spOff':'关闭这个特殊日',
+    'msg.spOffDone':'已关闭该日特殊日，这一班恢复为普通班','msg.spLocked':'特殊日当日固定 1 日：可先在「设定 → 特殊日」关闭该日',
+    'confirm.spOff':'关闭 {d} 的特殊日？这一天会恢复为普通班（长班回缩一天、后续班次前移）。','confirm.spOff.ok':'关闭特殊日',
+
+    'schedule.emptyNoShift':'还没有生成班次。','schedule.emptyNoRoster':'名簿为空。',
+    'btn.goSettingsAdd':'去设定页添加近侍 / 起算日',
+    'schedule.hint':'点按班次可改天数 / 起止日期、近侍，或新增、删除；连续段内后续班次自动顺延。名簿用完后不再自动生成“未安排”空班，空档保持空白；只有手动新增或指定日期才会出现班次，也不会循环到开头。',
+    'schedule.month':'{y}年{m}月',
+
+    'cal.sub':'{m}月近侍','cal.title':'{y}年{m}月',
+    'cal.legendBlank':'未安排（名簿用完）',
+    'cal.hint':'★ 为特殊日（当日单独一班）。点日期可查看详情并编辑。',
+    'btn.thisMonth':'回到本月','btn.prevMonth':'上一月','btn.nextMonth':'下一月',
+
+    'pick.hm.title':'交接时刻（时 : 分）','pick.hm.hint':'每天在这个时刻交接，分钟可精确到分。',
+    'pick.hour':'时','pick.minute':'分','btn.cancel':'取消','btn.ok':'确定',
+    'pick.person.title':'起算近侍','pick.person.hint':'从这一天起，由该近侍首先当班。','pick.person.auto':'自动（按名簿顺序）',
+    'pick.date.title':'选择日期','pick.md.title':'选择月日','label.month':'月','label.day':'日',
+    'btn.mdOk':'确定这个月日','monthUnit':'{m}月','pick.anchorDate':'选择起算日',
+
+    'settings.basic':'基本设定','settings.lang':'界面语言',
+    'settings.langHint':'切换后立即全站生效，并随云端同步；只影响界面文案，不会改动近侍名、名簿与你们自定义的特殊日名称。',
+    'label.handover':'全局交接时刻（时:分）',
+    'hint.handover':'默认在「就任首日的前一天」这个时刻交接；可在排班详情里为单个班次单独改交接日期与时刻，也能一键恢复自动。',
+    'label.defaultDays':'默认班次时长（天）','chip.days':'{n}天',
+    'ph.defDays':'输入 1–365 的天数',
+    'hint.defaultDays':'只影响之后新建、自动续排与「恢复自动」的班次；已经手动指定天数或结束日期的班次不会被改动。要把新默认套用到现有自动班，请到下方「数据」。',
+    'label.anchor':'起算日（就当任的第一天）','label.anchorPerson':'起算近侍（可自由输入）',
+    'ph.anchorPerson':'输入名字（可不在名簿中）',
+    'settings.apAdd':'＋把「{n}」加入名簿并从其起算',
+    'hint.anchor':'从此日起，按名簿顺序向后续排，每班默认 {n} 天（可逐班改天数或起止日期）；名簿用完后即停止自动续排，之后的日期保持空白，<b>不会循环回到名簿开头，也不会补一串“未安排”空班</b>。特殊日仅一日；手动新增或指定日期才会在空档成班。',
+    'settings.roster':'近侍名簿（按顺序续排，用完即止）','ph.name':'名字','btn.addRoster':'＋ 添加近侍',
+    'hint.roster':'自动续排只按这里的顺序向后取人；最后一位之后不再自动生成班次，空档保持空白（不循环、不补空卡）。你仍可在排班详情或日历里手动新增班次、指定名簿外人物。',
+    'settings.specials':'特殊日・纪念日','btn.addSp':'＋ 添加生日 / 纪念日',
+    'hint.specials':'特殊日当天单独成班（一日）。若特殊日落在长班内部，长班不会被截短，而是按被占用的天数整体顺延（有效值班天数不变），后续班次继续后推，日期连续、不重叠、不漏天。特殊日默认由原本覆盖该日的人担任，可单独指定担当；名簿已用完则留空，不会循环。',
+    'settings.data':'数据',
+    'label.manualSlots':'手动改近侍的班次','label.rangeSlots':'自定义时长的班次','label.hoSlots':'单独改交接时刻的班次',
+    'btn.clearOv':'全部恢复自动近侍（保留时长）',
+    'btn.applyAutoRange':'把默认 {n} 天应用到自动班次（不动自定义时长）',
+    'btn.clearRange':'全部按默认 {n} 天重排（清除自定义时长，保留手动近侍）',
+    'btn.clearHo':'清除单班交接时刻覆盖','btn.resetAll':'恢复初始设定',
+    'sync.now':'现在这套设定的结果是：本日 <b style="color:var(--ink)">{who}</b>{range}',
+    'sync.range':'（就任 {a}–{b}）',
+
+    'sp.kindYear':'{m}/{d} {name}','sp.kindDate':'{d} {name}','sp.kindLunar':'旧暦1/1 {name}',
+    'sp.labelStart':'开始日','sp.labelEnd':'结束日','sp.daysLine':'共 {n} 日','sp.sameDay':'与开始日同一天',
+    'sp.rangeTitle':'特殊日区间：{d}','sp.rangeNote':'这是特殊日区间（可以是多天）。改天数或结束日期会同时修改这段特殊日；长班只把被占用的天数顺延，不会被截短。',
+    'sp.titleEdit':'编辑特殊日','sp.whenMd':'每年重复（月/日）','sp.whenDate':'指定日期','sp.editHint':'点击可编辑',
+    'sp.daysSuffix':'{n}日',
+    'sp.lunarYears':'2026–2035：{list}','sp.person':'担当：{p}','sp.oneDay':'一日交代',
+
+    'confirm.title':'确认','btn.no':'取消','btn.yes':'确定',
+    'confirm.clearOv':'所有手动近侍将恢复按名簿顺序自动续排（自定义时长保留；名簿用完的日期会留空，不循环）。',
+    'confirm.clearOv.ok':'恢复自动近侍',
+    'confirm.clearRange':'将把所有班次的时长都按当前默认 {n} 天重排（特殊日仍为 1 天），已手动指定的自定义时长会被清除；手动近侍保留。',
+    'confirm.clearRange.ok':'全部按默认重排',
+    'confirm.clearHo':'单独设置的交接日期与时刻将全部解除，恢复全局交接时刻。','confirm.clearHo.ok':'解除时刻覆盖',
+    'confirm.delRoster':'从名簿删除「{n}」？\n该近侍所在的班次会自动重排。','confirm.delRoster.ok':'删除',
+    'confirm.reset':'全部恢复初始设定。手动修改的班次与新增的特殊日也会消失。','confirm.reset.ok':'初始化',
+    'roster.newName':'新近侍',
+    'msg.applied':'已把 {n} 个尚未手动设时长的班次改为 {d} 天；自定义时长班保持不变。',
+    'msg.applyNone':'没有需要调整的自动班（自定义时长班保持不变）。',
+
+    'editor.title':'班次详情与编辑','editor.backward':'历史回溯',
+    'kv.handover':'交接日时','kv.range':'就任日','kv.carve':'跨度','kv.carveVal':'共 {n} 天；{d} 当天由特殊日单独成班','kv.carveValN':'共 {n} 天；{d} 另成特殊日班（{m}）','kv.prev':'前任','kv.special':'特殊日','hoTag':'单独设定',
+    'label.slotDays':'值班天数（可自由安排）','chip.slotDays':'{n} 天',
+    'btn.endDate':'结束日期 {d}',
+    'note.backward':'这是起算日之前的历史班，同样可以改天数、起止、交接时刻、删除或在其后新增；改动会顺延其后的班次。',
+    'note.forward':'开始日按上一班结束次日自动衔接；改天数或结束日后，后续班次自动顺延。特殊日当天单独成班；若长班跨越特殊日，长班整体顺延（有效值班天数不变），特殊日夹在中间。',
+    'note.oldDefault':'该班是按旧默认 {a} 天生成的自动班；当前设定默认已是 {b} 天。改默认值不会静默改动它，可单独改天数，或点「恢复该班自动」按当前默认重算。',
+    'note.notEditable':'该日期不在可编辑班次中；可在今日 / 日历为其新增班次。',
+    'label.person':'近侍（新任）','ph.personName':'输入名字',
+    'hint.spPerson':'特殊日指定担当：{n}','hint.autoPerson':'自动计算：{n}',
+    'hint.exhausted':'名簿顺序已用完，自动留空（不会循环到开头）；可在此手动指定，或新增班次。',
+    'hint.nextHandover':'／ 下次 {d} 交接',
+    'label.hoOptional':'交接日期与时刻（可选，默认全局 {t}）',
+    'btn.hoDate':'改交接日期','btn.hoTime':'改交接时刻','btn.hoReset':'恢复自动交接时刻',
+    'btn.restoreSlot':'恢复该班自动','btn.addSlot':'其后新增','btn.delSlot':'删除该班','btn.saveSlot':'保存近侍',
+    'confirm.delSlot':'删除 {a}–{b} 这一班？后续在连续段内的班次会自动前移衔接。','confirm.delSlot.ok':'删除该班',
+    'pick.endDate':'选择结束日期','pick.hoDate':'选择交接日期',
+
+    'day.noSlot':'这一天没有自动班次（可能在名簿耗尽之后、起算日之前，或处于空档）。名簿用完后不会自动补空班；你可以直接为这一天手动新增一个班次，或把起算日设为这一天重新生成。',
+    'day.noRoster':'名簿为空，请先到设定页添加近侍。',
+    'btn.close':'关闭','btn.addDay':'为这一天新增班次','btn.beginDay':'从这一天开始排班','btn.goSettingsSheet':'去设定页',
+    'day.rangeVal':'{a} – {b}（{d}）',
+    'day.hoTag':'单独','day.spBlank':'（特殊日・本期未安排）',
+    'day.blankHint':'名簿顺序已用完，或该班被清空。可在此手动指定近侍（支持名簿外人物），或新增班次。',
+    'btn.editSlot':'编辑该班次','btn.assignDay':'为这一天安排近侍',
+    'rel.today':'今天','rel.tomorrow':'明天','rel.dayAfter':'后天','rel.suffix':'（{x}）',
+    'confirm.beginAt':'把起算日设为 {d} 并从这一天重新生成排班？\n\n这会清空当前所有班次（包括手动时长与手动近侍），并按名簿顺序重新续排；名簿用完后的日期留空。',
+    'confirm.beginAt.ok':'从这一天开始',
+
+    'sp.title':'添加特殊日・生日','label.kind':'类型','seg.md':'每年（月日）','seg.date':'特定日期',
+    'label.spName':'名称','ph.spName':'例：髭切的生日 / 审神者生日','label.whenMd':'月日','label.whenDate':'日期',
+    'sp.everyYear':'每年 {m}月{d}日','sp.pickMd':'选择月日','sp.pickDate':'选择日期',
+    'label.spPerson':'担当（自由输入・空则按名簿自动）','ph.spPerson':'例：髭切 / 审神者（空则自动）',
+    'btn.add':'添加','btn.save':'保存','err.spName':'请输入名称。','err.spMd':'请选择月日。','err.spDate':'请选择日期。',
+
+    'cloud.title':'云端登录（可选）',
+    'cloud.notCfg':'未配置 Supabase：当前所有设置只保存在本机浏览器，换设备或清理缓存会丢失。配置后可用邮箱登录，设置自动云端同步。',
+    'label.sbUrl':'Project URL（Supabase 项目设置 → API）','label.sbKey':'anon public key（公开密钥，可放前端）',
+    'btn.saveCfg':'保存配置',
+    'cloud.cfgHint':'已配置 Supabase。登录后设置会自动保存到云端，多设备同步；未登录时仍可纯本地使用。',
+    'label.email':'邮箱','label.pass':'密码（至少 6 位）','ph.pass':'密码',
+    'btn.login':'登录','btn.signup':'注册',
+    'cloud.account':'当前账号','cloud.syncStatus':'同步状态','cloud.lastSync':'上次同步',
+    'cloud.loggedHint':'登录后以云端数据为准；退出登录会保留本机缓存，不会删除本地设置。',
+    'btn.syncNow':'立即同步','btn.logout':'退出登录',
+    'guide.summary':'首次使用：Supabase 建表与配置（中文步骤）',
+    'guide.p1':'1. 打开 <code>https://supabase.com</code> 注册并新建项目（免费档即可），等待初始化完成。',
+    'guide.p2':'2. 进入 <b>Project Settings → API</b>，复制 <b>Project URL</b> 与 <b>anon public key</b>。anon key 是公开密钥，可以写进前端；<b>service_role key 绝不能放进网页</b>。',
+    'guide.p3':'3. 进入 <b>SQL Editor → New query</b>，粘贴并运行下面的建表与行级权限语句：',
+    'guide.p4':'4. 进入 <b>Authentication → Sign In / Providers → Email</b>，确认邮箱登录已开启（默认开启）。若希望注册后无需邮箱确认，可关闭「Confirm email」。',
+    'guide.p5':'5. 把第 2 步的 URL 与 anon key 粘贴到上方输入框并保存，然后注册账号、登录。',
+    'guide.p6':'6. 登录后：云端为空时会自动把本机设置上传；之后每次修改都会防抖自动保存。换设备登录同一账号即可看到相同排班。',
+    'guide.note':'本页面只使用 anon key，数据受 RLS 保护，每个账号只能读写自己的记录。',
+
+    'cloud.status.loggedOut':'未登录（仅本机）','cloud.status.syncing':'同步中…','cloud.status.synced':'已同步 ✓',
+    'cloud.status.syncFail':'同步失败：{e}（本机数据仍保留）','cloud.status.noClient':'云端客户端未就绪',
+    'cloud.status.reading':'读取云端设置…','cloud.status.loaded':'已从云端载入 ✓',
+    'cloud.status.readFail':'读取失败：{e}（已保留本机数据）',
+    'cloud.msg.urlBad':'请输入正确的 Project URL（https://…）','cloud.msg.keyEmpty':'请输入 anon public key',
+    'cloud.msg.cfgSaved':'配置已保存，正在连接…',
+    'cloud.msg.sdkFail':'云端 SDK 加载失败（可能是网络受限），仍可纯本地使用。',
+    'cloud.msg.notReady':'云端 SDK 未加载或未配置，仍可本地使用。',
+    'cloud.msg.needCred':'请输入邮箱和密码。','cloud.msg.loginFail':'登录失败，请检查邮箱与密码。',
+    'cloud.msg.needCred6':'请输入邮箱，密码至少 6 位。','cloud.msg.signupFail':'注册失败。',
+    'cloud.msg.signupOk':'注册成功。若开启了邮箱确认，请先到邮箱点击确认链接，再登录。',
+    'cloud.msg.loggedOut':'已退出登录，本机设置与缓存均已保留。'
+  },
+  ja: {
+    'doc.title':'近侍交代表 · 本日の近侍',
+    'brand':'近侍交代表',
+    'sub.title':'{t} 交代',
+    'handoverSuffix':'{t} 交代',
+    'tab.today':'今日','tab.schedule':'当番','tab.calendar':'暦','tab.settings':'設定',
+    'unassigned':'未配置','abbr.blank':'未','unit.items':'{n} 件',
+    'err.render':'表示エラー：{e}',
+
+    'today.emptyNoRoster':'名簿が空です。<br>まず「設定」で近侍を追加してください。',
+    'btn.goSettings':'設定で近侍を追加',
+    'today.emptyNoSlot':'この日には自動の班がありません（名簿切れ、または空き期間）。<br>名簿切れ後に空班は自動生成しません。今日の班を手動で追加するか、今日から始められます。',
+    'btn.addToday':'今日の班を追加','btn.beginToday':'今日から開始','btn.adjustAnchor':'起算日・名簿を調整',
+    'today.kicker':'本日の近侍','today.kickerBlank':'本日の近侍（未配置）',
+    'today.heroRange':'就任日 <b>{a} – {b}</b>','today.heroRangeOne':'就任日 <b>{a}</b>','today.dayN':'{n}日目','today.sinceHandover':'・本日 {t} より就任',
+    'badge.one':'一日交代','badge.days':'{n}日交代','badge.manual':'手動設定','badge.blank':'名簿切れ・未配置',
+    'badge.carve':'特殊日 {d} を含む','listSep':'・',
+    'btn.editToday':'当日の近侍・班を変更','btn.assignToday':'本日の近侍を決める',
+    'today.prevNote':'{t} に交代しました ｜ 日中は <b style="color:{c}">{name}</b>（タップで変更）',
+    'panel.next':'次回交代まで','countdown':'{d}日 {h}時間 {m}分','next.person':'次の近侍',
+    'panel.week':'七日の近侍','section.upcoming':'これからの交代',
+    'panel.roster':'近侍名簿（順番に交代・使い切ったら終了）','roster.end':'名簿終わり（循環しません）','roster.none':'近侍が未登録',
+    'roster.summary':'起算 {a}（{p}）・ {t} 交代 ・ 既定 {n} 日（手動指定のない班のみ）',
+    'btn.editRoster':'名簿と設定を編集',
+    'row.range':'就任 {a}–{b}（{d}）','row.rangeOne':'就任 {a}（{d}）','row.carve':'特殊日 {d} を含む（別班 1 日）','row.carveN':'特殊日 {d} を含む（別班 {n} 件・計 {m}）','row.manual':'手動近侍','row.hoOverride':'時刻個別',
+    'row.rangeCustom':'期間カスタム','row.custom':'追加','row.blank':'未配置（タップで指定）',
+    'row.interposed':'{a}–{b} の間に挟まる','row.borrowed':'長班の近侍が兼務','row.spStandalone':'単独担当',
+    'sp.lockTitle':'この班は 1 日のみ','sp.lockNote':'この日は特殊日のため 1 日の別班に固定されています（実働日数・人数は変わりません／長い班も切り詰めません）。日数を変えたい場合は先にこの特殊日を解除してください。','btn.spOff':'この特殊日を解除',
+    'msg.spOffDone':'この日の特殊日を解除しました（通常の班に戻りました）','msg.spLocked':'特殊日は当日のみ 1 日固定です（「設定 → 特殊日」で解除できます）',
+    'confirm.spOff':'{d} の特殊日を解除しますか？この日は通常の班に戻ります（長い班は 1 日戻り、後続も前詰めされます）。','confirm.spOff.ok':'特殊日を解除',
+
+    'schedule.emptyNoShift':'まだ班がありません。','schedule.emptyNoRoster':'名簿が空です。',
+    'btn.goSettingsAdd':'設定で近侍・起算日を指定',
+    'schedule.hint':'班をタップすると日数・期間・近侍の変更、追加・削除ができます。連続している後続の班は自動でずれます。名簿を使い切ると「未配置」の空班は自動生成せず、空き期間は空白のまま。手動追加や日付指定をした時だけ班が出来ます。先頭への循環もしません。',
+    'schedule.month':'{y}年{m}月',
+
+    'cal.sub':'{m}月の近侍','cal.title':'{y}年{m}月',
+    'cal.legendBlank':'未配置（名簿切れ）',
+    'cal.hint':'★ は特殊日（当日のみ別班）。日付をタップすると詳細と編集ができます。',
+    'btn.thisMonth':'今月へ','btn.prevMonth':'前の月','btn.nextMonth':'次の月',
+
+    'pick.hm.title':'交代時刻（時 : 分）','pick.hm.hint':'毎日この時刻に交代します（分単位で指定可）。',
+    'pick.hour':'時','pick.minute':'分','btn.cancel':'キャンセル','btn.ok':'決定',
+    'pick.person.title':'起算の近侍','pick.person.hint':'この日から、この近侍が最初に当番します。','pick.person.auto':'自動（順番どおり）',
+    'pick.date.title':'日付を選ぶ','pick.md.title':'月日を選ぶ','label.month':'月','label.day':'日',
+    'btn.mdOk':'この月日に決める','monthUnit':'{m}月','pick.anchorDate':'起算日を選ぶ',
+
+    'settings.basic':'基本設定','settings.lang':'表示言語',
+    'settings.langHint':'切り替えるとすぐ全体に反映され、クラウドにも同期されます。近侍名・名簿・ご自身で付けた特殊日名は変わりません。',
+    'label.handover':'全体の交代時刻（時:分）',
+    'hint.handover':'既定では「就任初日の前日」のこの時刻に交代します。班の詳細で個別の交代日時にも変更でき、自動に戻すこともできます。',
+    'label.defaultDays':'既定の班の長さ（日）','chip.days':'{n}日',
+    'ph.defDays':'1〜365 の日数を入力',
+    'hint.defaultDays':'以後の新規作成・自動継続・「自動に戻す」にのみ適用されます。手動で日数や終了日を指定した班は変更されません。既存の自動班に適用するには下の「データ」から。',
+    'label.anchor':'起算日（就任初日）','label.anchorPerson':'起算の近侍（自由入力可）',
+    'ph.anchorPerson':'名前を入力（名簿にない名前でも可）',
+    'settings.apAdd':'＋「{n}」を名簿に追加して起算',
+    'hint.anchor':'この日から名簿順に後ろへ続き、各班は既定 {n} 日（班ごとに日数・期間を変更可）。名簿を使い切ると自動継続は停止し、以降は空白のまま、<b>先頭へ循環せず「未配置」の空班も作りません</b>。特殊日は1日のみ。手動追加や日付指定をした時だけ空き期間に班が出来ます。',
+    'settings.roster':'近侍名簿（順番に交代・使い切ったら終了）','ph.name':'名前','btn.addRoster':'＋ 近侍を追加',
+    'hint.roster':'自動継続はここの順番どおり後ろへ進むだけ。最後の一人の後は自動で班を作らず、空き期間は空白のまま（循環なし・空班の自動生成なし）。班の詳細や暦から手動追加・名簿外の指定もできます。',
+    'settings.specials':'特殊日・記念日','btn.addSp':'＋ 誕生日・記念日を追加',
+    'hint.specials':'特殊日は当日のみ別班（1日）。長い班の内側に重なる場合、長い班は切り詰めず、占有された日数だけ後ろへ順延します（実働日数は変わりません）。後続の班も続けて後ろへずれ、日付は連続・重複なし・欠けなし。特殊日は既定でその日を担当していた近侍が入り、個別に担当も指定できます。名簿切れなら空白（循環しません）。',
+    'settings.data':'データ',
+    'label.manualSlots':'近侍を手動変更した班','label.rangeSlots':'期間をカスタムした班','label.hoSlots':'交代時刻を個別設定した班',
+    'btn.clearOv':'近侍を全て自動に戻す（期間は保持）',
+    'btn.applyAutoRange':'既定 {n} 日を自動班に適用（カスタム期間は変更しない）',
+    'btn.clearRange':'全て既定 {n} 日で再構成（カスタム期間を解除、手動近侍は保持）',
+    'btn.clearHo':'班ごとの交代時刻設定を解除','btn.resetAll':'初期設定に戻す',
+    'sync.now':'現在の設定結果：本日 <b style="color:var(--ink)">{who}</b>{range}',
+    'sync.range':'（就任 {a}–{b}）',
+
+    'sp.kindYear':'{m}/{d} {name}','sp.kindDate':'{d} {name}','sp.kindLunar':'旧暦1/1 {name}',
+    'sp.labelStart':'開始日','sp.labelEnd':'終了日','sp.daysLine':'計 {n} 日','sp.sameDay':'開始日と同じ日',
+    'sp.rangeTitle':'特殊日の期間：{d}','sp.rangeNote':'特殊日の期間です（複数日可）。日数や終了日を変えるとこの期間も同時に変わります。長い班は占有された日数だけ後ろへ順延し、切り詰めません。',
+    'sp.titleEdit':'特殊日を編集','sp.whenMd':'毎年くり返す（月/日）','sp.whenDate':'日付を指定','sp.editHint':'タップで編集',
+    'sp.daysSuffix':'{n}日',
+    'sp.labelStart':'开始日','sp.labelEnd':'结束日','sp.daysLine':'共 {n} 日','sp.sameDay':'与开始日同一天',
+    'sp.rangeTitle':'特殊日区间：{d}','sp.rangeNote':'这是特殊日区间（可以是多天）。改天数或结束日期会同时修改这段特殊日；长班只把被占用的天数顺延，不会被截短。',
+    'sp.titleEdit':'编辑特殊日','sp.whenMd':'每年重复（月/日）','sp.whenDate':'指定日期','sp.editHint':'点击可编辑',
+    'sp.daysSuffix':'{n}日',
+    'sp.lunarYears':'2026–2035：{list}','sp.person':'担当：{p}','sp.oneDay':'一日交代',
+
+    'confirm.title':'確認','btn.no':'やめる','btn.yes':'はい',
+    'confirm.clearOv':'手動の近侍はすべて名簿順の自動に戻ります（カスタム期間は保持／名簿切れの日は空白、循環しません）。',
+    'confirm.clearOv.ok':'自動に戻す',
+    'confirm.clearRange':'全ての班の期間を現在の既定 {n} 日で再構成します（特殊日は1日のまま）。手動指定したカスタム期間は解除され、手動近侍は保持されます。',
+    'confirm.clearRange.ok':'既定で再構成',
+    'confirm.clearHo':'班ごとに設定した交代日時をすべて解除し、全体の交代時刻に戻します。','confirm.clearHo.ok':'時刻設定を解除',
+    'confirm.delRoster':'名簿から「{n}」を削除しますか？\nこの近侍が入っていた班は自動で組み直されます。','confirm.delRoster.ok':'削除する',
+    'confirm.reset':'すべて初期設定に戻します。手動で直した班・追加した特殊日も消えます。','confirm.reset.ok':'初期化する',
+    'roster.newName':'新しい近侍',
+    'msg.applied':'手動で期間を指定していない {n} 班を {d} 日に変更しました。カスタム期間の班はそのままです。',
+    'msg.applyNone':'調整が必要な自動班はありません（カスタム期間の班はそのまま）。',
+
+    'editor.title':'班の詳細と編集','editor.backward':'履歴（起算日前）',
+    'kv.handover':'交代日時','kv.range':'就任日','kv.carve':'期間','kv.carveVal':'全 {n} 日；{d} は特殊日として別班','kv.carveValN':'全 {n} 日；{d} は特殊日として別班（{m}）','kv.prev':'前の近侍','kv.special':'特殊日','hoTag':'個別設定',
+    'label.slotDays':'当番日数（自由に設定）','chip.slotDays':'{n} 日',
+    'btn.endDate':'終了日 {d}',
+    'note.backward':'起算日より前の履歴班です。日数・期間・交代時刻の変更、削除、後ろへの追加もでき、以降の班は順にずれます。',
+    'note.forward':'開始日は前の班の翌日に自動で繋がります。日数・終了日の変更後は以降が自動でずれます。特殊日は当日のみ別班。長い班が特殊日をまたぐ場合は、長い班ごと順延し（実働日数は不変）、特殊日はその間に挟まります。',
+    'note.oldDefault':'この班は旧既定 {a} 日で生成された自動班です。現在の既定は {b} 日です。既定の変更では自動的に書き換えません。個別に日数を変えるか、「この班を自動に戻す」で再計算してください。',
+    'note.notEditable':'この日付は編集できる班に含まれていません。今日／暦から班を追加できます。',
+    'label.person':'近侍（新任）','ph.personName':'名前を入力',
+    'hint.spPerson':'特殊日の指定担当：{n}','hint.autoPerson':'自動計算：{n}',
+    'hint.exhausted':'名簿の順番を使い切りました。自動では空欄のまま（先頭に循環しません）。ここで手動指定するか、班を追加してください。',
+    'hint.nextHandover':'／ 次回 {d} 交代',
+    'label.hoOptional':'交代日時（任意・既定は全体 {t}）',
+    'btn.hoDate':'交代日を変更','btn.hoTime':'交代時刻を変更','btn.hoReset':'交代時刻を自動に戻す',
+    'btn.restoreSlot':'自動に戻す','btn.addSlot':'後ろに追加','btn.delSlot':'班を削除','btn.saveSlot':'近侍を保存',
+    'confirm.delSlot':'{a}–{b} の班を削除しますか？連続している後続の班は自動で前に詰めます。','confirm.delSlot.ok':'削除する',
+    'pick.endDate':'終了日を選ぶ','pick.hoDate':'交代日を選ぶ',
+
+    'day.noSlot':'この日には自動の班がありません（名簿切れの後、起算日より前、または空き期間）。名簿切れ後に空班は自動生成しません。この日の班を手動で追加するか、起算日をこの日に変えて作り直せます。',
+    'day.noRoster':'名簿が空です。まず設定で近侍を追加してください。',
+    'btn.close':'閉じる','btn.addDay':'この日の班を追加','btn.beginDay':'この日から開始','btn.goSettingsSheet':'設定へ',
+    'day.rangeVal':'{a} – {b}（{d}）',
+    'day.hoTag':'個別','day.spBlank':'（特殊日・今回は未配置）',
+    'day.blankHint':'名簿切れ、またはこの班が空です。ここで近侍を手動指定（名簿外も可）するか、班を追加してください。',
+    'btn.editSlot':'この交代を編集','btn.assignDay':'この日の近侍を決める',
+    'rel.today':'今日','rel.tomorrow':'明日','rel.dayAfter':'明後日','rel.suffix':'（{x}）',
+    'confirm.beginAt':'起算日を {d} にして、この日から作り直しますか？\n\n現在の班はすべて消去され（手動期間・手動近侍を含む）、名簿順に組み直します。名簿切れ以降の日は空白になります。',
+    'confirm.beginAt.ok':'この日から開始',
+
+    'sp.title':'特殊日・誕生日を追加','label.kind':'種類','seg.md':'毎年（月日）','seg.date':'特定の日',
+    'label.spName':'名称','ph.spName':'例：髭切の誕生日 / 審神者の誕生日','label.whenMd':'月日','label.whenDate':'日付',
+    'sp.everyYear':'毎年 {m}月{d}日','sp.pickMd':'月日を選ぶ','sp.pickDate':'日付を選ぶ',
+    'label.spPerson':'担当（自由入力・空なら自動で順番）','ph.spPerson':'例：髭切 / 審神者（空なら自動）',
+    'btn.add':'追加','btn.save':'保存','err.spName':'名称を入力してください。','err.spMd':'月日を選んでください。','err.spDate':'日付を選んでください。',
+
+    'cloud.title':'クラウド同期（任意）',
+    'cloud.notCfg':'未設定：設定はこの端末のブラウザにのみ保存され、機種変更やキャッシュ削除で失われます。設定するとメールでログインし、クラウドへ自動保存できます。',
+    'label.sbUrl':'Project URL（Supabase のプロジェクト設定 → API）','label.sbKey':'anon public key（公開キー・フロント可）',
+    'btn.saveCfg':'設定を保存',
+    'cloud.cfgHint':'設定済み。ログインするとクラウドへ自動保存され、複数端末で同期されます。未ログインでもローカルのみで利用できます。',
+    'label.email':'メール','label.pass':'パスワード（6文字以上）','ph.pass':'パスワード',
+    'btn.login':'ログイン','btn.signup':'新規登録',
+    'cloud.account':'現在のアカウント','cloud.syncStatus':'同期状態','cloud.lastSync':'前回の同期',
+    'cloud.loggedHint':'ログイン後はクラウドのデータが優先です。ログアウトしても本機のキャッシュと設定は残ります。',
+    'btn.syncNow':'今すぐ同期','btn.logout':'ログアウト',
+    'guide.summary':'はじめての方：Supabase のテーブル作成と設定',
+    'guide.p1':'1. <code>https://supabase.com</code> を開いて登録し、プロジェクトを新規作成（無料枠で可）。初期化の完了を待ちます。',
+    'guide.p2':'2. <b>Project Settings → API</b> で <b>Project URL</b> と <b>anon public key</b> をコピー。anon key は公開キーでフロントに記載できますが、<b>service_role key は絶対に載せないでください</b>。',
+    'guide.p3':'3. <b>SQL Editor → New query</b> で、以下のテーブル作成と行レベルセキュリティの SQL を実行します：',
+    'guide.p4':'4. <b>Authentication → Sign In / Providers → Email</b> でメールログインが有効か確認（既定で有効）。登録後のメール確認を省略したい場合は「Confirm email」をオフにします。',
+    'guide.p5':'5. 手順2の URL と anon key を上の入力欄に貼り付けて保存し、アカウント登録 → ログインします。',
+    'guide.p6':'6. ログイン後：クラウドが空なら本機の設定を自動アップロードし、以後の変更は自動保存されます。同じアカウントで別端末にログインすると同じ班表が見られます。',
+    'guide.note':'anon key のみ使用し、データは RLS で保護されます。各アカウントは自分の記録だけを読み書きできます。',
+
+    'cloud.status.loggedOut':'未ログイン（この端末のみ）','cloud.status.syncing':'同期中…','cloud.status.synced':'同期済み ✓',
+    'cloud.status.syncFail':'同期に失敗：{e}（本機データは保持）','cloud.status.noClient':'クラウドが未準備です',
+    'cloud.status.reading':'クラウド設定を読み込み中…','cloud.status.loaded':'クラウドから読み込み ✓',
+    'cloud.status.readFail':'読み込みに失敗：{e}（本機データを保持）',
+    'cloud.msg.urlBad':'正しい Project URL（https://…）を入力してください','cloud.msg.keyEmpty':'anon public key を入力してください',
+    'cloud.msg.cfgSaved':'設定を保存しました。接続中…',
+    'cloud.msg.sdkFail':'クラウド SDK の読み込みに失敗しました（ネットワーク制限の可能性）。ローカルのみで利用できます。',
+    'cloud.msg.notReady':'クラウド SDK が未読み込み、または未設定です。ローカルで利用できます。',
+    'cloud.msg.needCred':'メールとパスワードを入力してください。','cloud.msg.loginFail':'ログインに失敗しました。メールとパスワードをご確認ください。',
+    'cloud.msg.needCred6':'メールと、6文字以上のパスワードを入力してください。','cloud.msg.signupFail':'登録に失敗しました。',
+    'cloud.msg.signupOk':'登録しました。メール確認が有効な場合は、メールのリンクを開いてからログインしてください。',
+    'cloud.msg.loggedOut':'ログアウトしました。本機の設定とキャッシュは保持されています。'
+  }
+};
+/* 取词：缺失 key 回退中文，再回退 key 本身；{name} 占位替换 */
+function t(key, vars){
+  const pack = I18N[L()] || I18N.zh;
+  let s = (pack && pack[key] !== undefined) ? pack[key]
+        : (I18N.zh[key] !== undefined ? I18N.zh[key] : key);
+  if(vars) for(const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+/* 星期名随语言 */
+function wdName(dow){ return (isJa() ? WD_JA : WD)[dow] || ''; }
+/* 时长：中文「3日」，日语「3日間」 */
+function daysText(n){ return isJa() ? (n === 1 ? '1日' : n + '日間') : n + '日'; }
+function daysBadge(n){ return n === 1 ? t('badge.one') : t('badge.days', { n }); }
+/* 日期列表：12/24・12/25 */
+function fmtDateList(list){ return (list || []).map(md).join(t('listSep')); }
+/* 某长班里被挖出的特殊日班（用于把连续日期合并成区间文案） */
+function spSpansIn(x){
+  if(!x || isSpecialSlot(x)) return [];
+  return SLOTS.filter(s => isSpecialSlot(s) && s.start >= x.start && s.end <= x.end)
+    .sort((a,b)=> a.start < b.start ? -1 : (a.start > b.start ? 1 : 0));
+}
+function spanLabel(a,b){ return a === b ? md(a) : md(a) + '–' + md(b); }
+/* 排班列表里的区间文案：就任 a–b（n 日）；若跨过特殊日再补“含特殊日 12/25–12/27（另成 1 班・共 3 日）” */
+function rangeLine(x){
+  let out = (x.start === x.end)
+    ? t('row.rangeOne',{a:md(x.start),d:daysText(x.days)})
+    : t('row.range',{a:md(x.start),b:md(x.end),d:daysText(x.days)});
+  const ss = spSpansIn(x);
+  if(ss.length){
+    const d = ss.map(s=>spanLabel(s.start,s.end)).join(t('listSep'));
+    const m = daysText(ss.reduce((a,s)=>a+s.days,0));
+    out += ' ・ ' + ((ss.length === 1 && ss[0].days === 1)
+      ? t('row.carve', { d })
+      : t('row.carveN', { d, n: ss.length, m }));
+  }
+  return out;
+}
+/* 班次详情里的区间说明（纯区间 + 有效天数） */
+function rangeDetail(x){
+  return (x.start === x.end)
+    ? `${md(x.start)}（${daysText(x.days)}）`
+    : `${md(x.start)} – ${md(x.end)}（${daysText(x.days)}）`;
+}
+/* 某个特殊日 1 日班“夹在”哪个长班里（用于排班列表的从属展示） */
+function carveOwner(s){
+  if(!s || !s.spCarve) return null;
+  return SLOTS.find(x => !isSpecialSlot(x) && x.start <= s.start && s.start <= x.end) || null;
+}
+/* 跨度行：仅当跨度大于有效天数时显示 */
+function carveRow(x){
+  const ss = spSpansIn(x);
+  if(!ss.length) return '';
+  const d = ss.map(s=>spanLabel(s.start,s.end)).join(t('listSep'));
+  const m = daysText(ss.reduce((a,s)=>a+s.days,0));
+  const val = (ss.length === 1 && ss[0].days === 1)
+    ? t('kv.carveVal',{n:spanDays(x),d})
+    : t('kv.carveValN',{n:spanDays(x),d,m});
+  return `<div class="kv"><span>${esc(t('kv.carve'))}</span><b style="color:#6f6096">${esc(val)}</b></div>`;
+}
+/* 内置特殊日名称：日语取 jp、中文取 zh（自定义条目两者相同，等于不翻译） */
+function spName(sp){ if(!sp) return ''; return isJa() ? (sp.jp || sp.zh || '') : (sp.zh || sp.jp || ''); }
+/* 中日对照：主名称 + 括号内另一语言（仅当两者不同，自定义条目两者相同则不显示括号） */
+function spPair(sp){
+  const n = spName(sp);
+  const o = isJa() ? (sp.zh || '') : (sp.jp || '');
+  return (o && o !== n) ? `${n}（${o}）` : n;
+}
+/* 相对日（今天/明天/后天）后缀 */
+function relSuffix(ds){
+  const today = fmtDate(new Date());
+  const diff = dayDiff(today, ds);
+  if(diff === 0) return t('rel.suffix', { x: t('rel.today') });
+  if(diff === 1) return t('rel.suffix', { x: t('rel.tomorrow') });
+  if(diff === 2) return t('rel.suffix', { x: t('rel.dayAfter') });
+  return '';
+}
+/* 时间戳按语言显示 */
+function fmtStamp(ms){ return ms ? new Date(ms).toLocaleString(isJa() ? 'ja-JP' : 'zh-CN', { hour12:false }) : '—'; }
+/* 名簿耗尽 / 手动清空后的“未安排”状态 */
+const isBlankPerson = s => !s || !String(s.person || '').trim();
+const personText = s => isBlankPerson(s) ? t('unassigned') : String(s.person).trim();
+/* 列表/卡片用：空人名渲染为灰色“未安排/未配置”，而非空白或循环名 */
+function nameHtml(s){
+  if(isBlankPerson(s)) return '<span class="unassigned">' + esc(t('unassigned')) + '</span>';
+  return esc(s.person);
+}
+/* 排班流：上一班有人时才显示箭头，空班不产生“→ 空”的误导 */
+function flowHtml(x){
+  const p = prevSlot(x);
+  const same = p && !isBlankPerson(p) && !isBlankPerson(x) &&
+    String(p.person).trim() === String(x.person).trim();
+  const left = (p && !isBlankPerson(p) && !same) ? esc(p.person) + ' <i>→</i> ' : '';
+  return left + nameHtml(x);
+}
+
+/* ---------------- 初始数据 ---------------- */
+function defaultState(){
+  return {
+    v:4,
+    lang:detectLang(),
+    handoverHour:19,
+    handoverMinute:0,
+    defaultDays:3,
+    anchorDate:'2026-06-10',
+    anchorPerson:'大和守安定',
+    roster:['压切长谷部','大和守安定','歌仙兼定','髭切','膝丸'],
+    overrides:{},
+    handoverOverrides:{},
+    shifts:[],
+    backwardMaterialized:false,
+    specials:[
+      { id:'sf', kind:'lunar', jp:'春節', zh:'春节', on:true, person:'', len:1 },
+      { id:'va', kind:'md', m:2,  d:14, jp:'バレンタインデー', zh:'情人节', on:true, person:'', len:1 },
+      { id:'ta', kind:'md', m:7,  d:7,  jp:'七夕', zh:'七夕', on:true, person:'', len:1 },
+      { id:'xe', kind:'md', m:12, d:24, jp:'クリスマス・イブ', zh:'平安夜', on:true, person:'', len:1 },
+      { id:'xc', kind:'md', m:12, d:25, jp:'クリスマス', zh:'圣诞', on:true, person:'', len:1 },
+      { id:'om', kind:'md', m:12, d:31, jp:'大晦日', zh:'跨年', on:true, person:'', len:1 },
+      { id:'gt', kind:'md', m:1,  d:1,  jp:'元日', zh:'元旦', on:true, person:'', len:1 }
+    ]
+  };
+}
+
+let state, SLOTS = [], IDX = new Map(), calCursor = null, route = 'today', timer = null;
+
+function normalizeState(s){
+  const d = defaultState();
+  if(!s || typeof s !== 'object') return d;
+  const out = Object.assign({}, d, s);
+  if(!Array.isArray(out.roster)) out.roster = d.roster.slice();
+  if(!Array.isArray(out.specials)) out.specials = d.specials.slice();
+  if(!out.overrides || typeof out.overrides !== 'object') out.overrides = {};
+  if(!out.handoverOverrides || typeof out.handoverOverrides !== 'object') out.handoverOverrides = {};
+  if(!Array.isArray(out.shifts)) out.shifts = [];
+  out.backwardMaterialized = !!out.backwardMaterialized;
+  out.lang = (out.lang === 'ja' || out.lang === 'zh') ? out.lang : detectLang();
+  out.handoverHour = Number.isFinite(+out.handoverHour) ? +out.handoverHour : 19;
+  out.handoverMinute = Number.isFinite(+out.handoverMinute) ? +out.handoverMinute : 0;
+  const dd = parseInt(out.defaultDays, 10);
+  out.defaultDays = (Number.isFinite(dd) && dd >= 1 && dd <= 365) ? dd : 3;
+  return out;
+}
+function load(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(LS) || 'null'); } catch(e){ s = null; }
+  state = normalizeState(s);
+}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){} }
+
+/* ---------------- 特殊日 ---------------- */
+/* 特殊日区间：从起始日算起共 len 天（旧数据没有 len 时按 1 天） */
+function spLen(sp){
+  const n = parseInt(sp && sp.len, 10);
+  return (Number.isFinite(n) && n >= 1) ? Math.min(400, n) : 1;
+}
+/* 某个年度的区间起始日 */
+function spBase(sp, year){
+  if(sp.kind === 'date') return sp.date || '';
+  if(sp.kind === 'md')   return (sp.m && sp.d) ? fmtDate(new Date(year, sp.m-1, sp.d, 12)) : '';
+  if(sp.kind === 'lunar') return SPRING[year] || '';
+  return '';
+}
+/* 若 ds 在该特殊日区间内，返回该区间的起始日；否则 null */
+function spBaseNear(sp, ds){
+  const y = parseInt(ds.slice(0,4), 10);
+  const cands = [];
+  if(sp.kind === 'date'){ if(sp.date) cands.push(sp.date); }
+  else { [y, y-1].forEach(yy => { const b = spBase(sp, yy); if(b) cands.push(b); }); }
+  const len = spLen(sp);
+  for(const base of cands){
+    const end = fmtDate(addDays(parseYMD(base), len-1));
+    if(ds >= base && ds <= end) return base;
+  }
+  return null;
+}
+function specialMatch(sp, ds){
+  if(!sp || sp.on === false) return false;
+  return !!spBaseNear(sp, ds);
+}
+/* 同一天可能被多个特殊日覆盖：按“区间开始日早的优先 + id”固定归属，保证不重复占用 */
+function specialOwnerAt(ds){
+  const list = state.specials.filter(sp => specialMatch(sp, ds));
+  if(!list.length) return null;
+  return list.slice().sort((a,b) => (spBaseNear(a,ds) + '|' + (a.id||'')).localeCompare(spBaseNear(b,ds) + '|' + (b.id||'')))[0];
+}
+/* 把特殊日条目的区间设为 startDs..endDs（含两端，自动对调） */
+function setSpecialSpan(sp, startDs, endDs){
+  let a = String(startDs || sp.date || ''), b = String(endDs || a);
+  if(!a) return 0;
+  if(b < a){ const t2 = a; a = b; b = t2; }
+  const len = Math.round((parseYMD(b) - parseYMD(a)) / 864e5) + 1;
+  if(sp.kind === 'date'){ sp.date = a; sp.end = b; }
+  else {
+    const d1 = parseYMD(a), d2 = parseYMD(b);
+    sp.m = d1.getMonth()+1; sp.d = d1.getDate();
+    sp.em = d2.getMonth()+1; sp.ed = d2.getDate();
+  }
+  sp.len = Math.max(1, len);
+  return sp.len;
+}
+/* 特殊日区间在“日期型”下的结束日 */
+function spEndDate(sp, base){
+  return fmtDate(addDays(parseYMD(base), spLen(sp)-1));
+}
+/* 区间文案：“12/31”或“12/31–1/2” */
+function spRangeText(sp){
+  const n = spLen(sp);
+  if(sp.kind === 'date'){
+    if(!sp.date) return '';
+    const b = sp.end || spEndDate(sp, sp.date);
+    return n === 1 ? md(sp.date) : md(sp.date) + '–' + md(b);
+  }
+  if(sp.kind === 'md'){
+    if(!sp.m || !sp.d) return '';
+    const a = sp.m + '/' + sp.d;
+    if(n === 1) return a;
+    const em = sp.em || sp.m, ed = sp.ed || sp.d;
+    return a + '–' + em + '/' + ed;
+  }
+  return '';
+}
+/* 从 ds 起，属于同一特殊日的连续天数 */
+function specialRunLen(ds){
+  const sp0 = specialOwnerAt(ds);
+  if(!sp0) return 0;
+  let n = 0, cur = ds, guard = 0;
+  while(guard++ < 400){
+    const sp = specialOwnerAt(cur);
+    if(!sp || sp.id !== sp0.id) break;
+    n++; cur = fmtDate(addDays(parseYMD(cur), 1));
+  }
+  return n;
+}
+function specialsOn(ds){
+  return state.specials.filter(sp => specialMatch(sp, ds));
+}
+function specialLabel(sp){
+  if(sp.kind === 'lunar') return `${spName(sp)}（${md(SPRING[parseInt(sp.date||'0',10)]||'')}）`;
+  return `${sp.m}/${sp.d} ${spName(sp)}`;
+}
+
+/* ---------------- 排班计算（自由时长班次） ----------------
+   起算日之后的班次持久化在 state.shifts（显式数组）：
+   - 默认每班 3 天；特殊日强制 1 天并截断前班。
+   - 可逐班改天数/结束日、改近侍、新增、删除；后续班自动顺延衔接。
+   - 特殊日落在自定义长班内时，自动拆成「前段 / 特殊日 / 后段」，日期连续不重叠。
+   - 恢复自动只清除该班的手动近侍与时长，不影响其他班。 */
+function slotDays(s){ return dayDiff(s.start, s.end) + 1; }
+/* 日历跨度（可能因特殊日挖空而大于有效值班天数） */
+const spanDays = s => dayDiff(s.start, s.end) + 1;
+/* 默认每班时长（设定页可改；仅影响新建/自动续排/恢复自动，不改动已手动指定时长的班） */
+function defaultDays(){
+  const n = parseInt(state.defaultDays, 10);
+  return (Number.isFinite(n) && n >= 1 && n <= 365) ? n : 3;
+}
+/* 自动班的有效值班天数：特殊日当天 1 天，其余用默认天数。
+   注意：长班跨度内的特殊日不再把长班截短（改为挖空 + 顺延），所以这里不做截断。 */
+function autoDaysAt(startDs){
+  const n = specialRunLen(startDs);
+  return n ? n : defaultDays();
+}
+function firstSpecialInRange(aDs, bDs){
+  let d = parseYMD(aDs); const end = parseYMD(bDs);
+  while(d <= end){
+    const ds = fmtDate(d);
+    const sp = specialsOn(ds);
+    if(sp.length) return { date:ds, sp:sp[0] };
+    d = addDays(d, 1);
+  }
+  return null;
+}
+let slotSeq = 0;
+function newSlotId(){ return 'u' + Date.now().toString(36) + (slotSeq++); }
+function rosterStartIndex(){
+  const roster = state.roster.map(x => (x||'').trim()).filter(Boolean);
+  let si = roster.indexOf(state.anchorPerson);
+  if(si < 0) si = 0;
+  return { roster, si };
+}
+/* 自动续排只按名簿顺序向后取人；名簿用完即返回空（未安排），绝不回到开头循环。
+   k 为相对起算班的序号（0=起算班）。 */
+function rosterAutoAt(k){
+  const { roster, si } = rosterStartIndex();
+  if(!roster.length) return '';
+  const idx = si + k;
+  return (idx >= 0 && idx < roster.length) ? roster[idx] : '';
+}
+
+/* 从起算日生成默认班次（默认天数 / 特殊日截断）。
+   名簿顺序耗尽后：若当天及之后没有特殊日，直接停止，不再生成一串“未安排”空班；
+   若之后还有显式特殊日，则跳到该特殊日单独成班（特殊日仍只占当天）。 */
+function generateForward(){
+  const { roster } = rosterStartIndex();
+  if(!roster.length) return [];
+  const anchor = parseYMD(state.anchorDate);
+  const endAt = addDays(anchor, 1120);
+  const out = [];
+  let cur = anchor, k = 0;
+  while(cur <= endAt){
+    const key = fmtDate(cur);
+    const sp = specialsOn(key);
+    const auto = rosterAutoAt(k);
+    const spPerson = (sp[0] && sp[0].person) ? sp[0].person.trim() : '';
+    if(!auto && !sp.length){
+      /* 名簿已用完且当天无特殊日：不补空卡，跳到下一个特殊日；没有则结束 */
+      const nx = firstSpecialInRange(key, fmtDate(endAt));
+      if(!nx) break;
+      cur = parseYMD(nx.date);
+      continue;
+    }
+    if(!auto && sp.length && !spPerson){
+      /* 名簿已用完、且该特殊日没有指定担当：同样不生成一张「未配置」的一日卡，
+         日期保持空白（需要时可在日历/今日手动指定担当或新增班次）；
+         继续找下一个“有指定担当”的特殊日。 */
+      const nx = firstSpecialInRange(fmtDate(addDays(cur, 1)), fmtDate(endAt));
+      if(!nx) break;
+      cur = parseYMD(nx.date);
+      continue;
+    }
+    const days = autoDaysAt(key);
+    const isSp = sp.length > 0;
+    out.push({
+      id:'f' + k, k, seq:k, start:key, end:fmtDate(addDays(cur, days-1)), days,
+      person: spPerson || auto, auto, special:sp,
+      manual:false, rangeManual:false, custom:false, spPerson:!!spPerson,
+      spCarve:isSp, backward:false
+    });
+    cur = addDays(cur, days); k++;
+  }
+  return out;
+}
+
+/* 起算日之前的历史班：物化进 state.shifts，使其可完整编辑（天数/起止/删除/新增）。
+   同样按名簿顺序向前取人；名簿耗尽且无手动覆盖时停止，不生成空历史班。 */
+function buildBackwardShifts(){
+  const { roster } = rosterStartIndex();
+  if(!roster.length) return [];
+  const anchor = parseYMD(state.anchorDate);
+  const limit = addDays(anchor, -420);
+  const out = [];
+  let end = addDays(anchor, -1);
+  let k = -1;
+  while(end >= limit){
+    const days = defaultDays();
+    const start = fmtDate(addDays(end, -days + 1));
+    const auto = rosterAutoAt(k);
+    const forcedRaw = (state.overrides || {})[start];
+    const forced = forcedRaw && String(forcedRaw).trim() ? String(forcedRaw).trim() : '';
+    if(!auto && !forced) break;
+    out.push({
+      id:'b' + k, k, seq:k, start, end:fmtDate(end), days,
+      person: forced || auto, auto, special:[],
+      manual:!!forced, rangeManual:false, custom:false, spPerson:false, backward:true
+    });
+    end = addDays(parseYMD(start), -1); k--;
+  }
+  return out;
+}
+
+/* 首次加载 / 起算日变更：生成前向班，并把回溯班物化到数组前部（仅一次）。
+   旧版按就任日存的手动近侍仍迁移到对应班。 */
+function ensureShifts(){
+  if(!Array.isArray(state.shifts)) state.shifts = [];
+  if(!state.shifts.length){
+    state.shifts = generateForward();
+    for(const s of state.shifts){
+      const forced = (state.overrides || {})[s.start];
+      if(forced && String(forced).trim()){ s.person = String(forced).trim(); s.manual = true; }
+    }
+  }
+  if(!state.backwardMaterialized){
+    const bw = buildBackwardShifts();
+    const have = new Set(state.shifts.map(s => s.start));
+    const add = bw.filter(s => !have.has(s.start));
+    state.shifts = add.concat(state.shifts);
+    state.backwardMaterialized = true;
+  }
+  return state.shifts;
+}
+/* 兼容旧调用名 */
+function ensureForward(){ return ensureShifts(); }
+
+/* 可被清理的“自动空班”：无近侍、无手动时长/新增/特殊日/单独交接时刻/回溯标记。
+   名簿耗尽后自动生成的空白桥接班属于此类，会被移除；用户手动新增的空班（custom）保留。 */
+function isDroppableBlank(s){
+  if(String(s.person || '').trim()) return false;
+  if(s.manual || s.rangeManual || s.custom || s.spPerson) return false;
+  if(s.special && s.special.length) return false;
+  if(s.backward) return false;
+  if((state.handoverOverrides || {})[s.start]) return false;
+  return true;
+}
+function pruneDroppableBlanks(){
+  const F = state.shifts;
+  /* 只清理“最后一个已安排/固定班之后”的自动空尾；
+     位于已安排班或固定特殊日之前的空白桥接（如特殊日前的普通段）保留，避免漏天。 */
+  let lastAnchor = -1;
+  F.forEach((s, i) => {
+    if(String(s.person || '').trim() || s.manual || s.custom || s.rangeManual ||
+       (s.special && s.special.length)) lastAnchor = i;
+  });
+  for(let i = F.length - 1; i > lastAnchor; i--){
+    if(isDroppableBlank(F[i])) F.splice(i, 1);
+  }
+}
+
+/* 从 i 起，原本首尾相接的连续段末下标（修改前快照）。
+   特殊班只是“夹在长班中间”的固定点，不再截断连续段。 */
+/* 连续段：按“日期覆盖是否相连”判断，特殊日卡即使夹在中间也不会把连续段截断，
+   这样后续班次才能被整体后推 / 前移，不会留下空洞。 */
+function contiguousRunEnd(i){
+  const F = state.shifts;
+  if(!F[i]) return i;
+  let r = i, covered = F[i].end;
+  for(let j = i + 1; j < F.length; j++){
+    const cur = F[j];
+    const nextDay = fmtDate(addDays(parseYMD(covered), 1));
+    if(cur.start > nextDay) break;               /* 中间有空洞：连续段到此为止 */
+    r = j;
+    if(cur.end > covered) covered = cur.end;     /* 特殊日/重叠班只扩不缩 */
+  }
+  return r;
+}
+
+/* 从 i 班之后顺延：只在「修改前快照的连续段」内移动，遇到空档即停。
+   特殊班的日期固定不动，但后续普通班以「上一个普通班的结束日」为基准继续衔接
+   （因为长班可能跨越特殊日、结束日已在特殊日之后）。 */
+function cascadeFrom(i, fill, limit){
+  const F = state.shifts;
+  const first = F[i];
+  if(!first) return;
+  const owned = ownedSpecialDates();
+  let prevEnd = first.end;
+  const maxJ = Number.isInteger(limit) ? limit : F.length - 1;
+  for(let j = i + 1; j <= maxJ && j < F.length; j++){
+    const cur = F[j];
+    if(isSpecialSlot(cur)) continue;
+    let expected = fmtDate(addDays(parseYMD(prevEnd), 1));
+    if(!cur.backward){
+      let g2 = 0;
+      while(owned.has(expected) && g2++ < 90) expected = fmtDate(addDays(parseYMD(expected), 1));
+    }
+    cur.start = expected;
+    cur.days = clampDays(cur.days);
+    /* 回溯班不参与特殊日挖空，按纯日历天数排 */
+    cur.end = cur.backward ? fmtDate(addDays(parseYMD(expected), cur.days - 1))
+                           : endByDays(expected, cur.days, owned);
+    prevEnd = cur.end;
+  }
+}
+
+/* =====================================================================
+   特殊日「挖空 + 顺延」模型
+   ---------------------------------------------------------------------
+   规则：特殊日当天单独成 1 日班；若它落在长班跨度内，长班的有效值班天数不变，
+   结束日按被占用的天数向后顺延（每个特殊日 +1 天），特殊日仍夹在长班中间；
+   长班之后的班次整体后推，日期连续、不重叠、不漏天。
+   例：1/29–1/31（3 日）内有 1/31 特殊日 → 长班 1/29–2/1（有效 3 日：
+   1/29・1/30・2/1），1/31 由特殊日单独成 1 日班。
+   特殊日不额外占用名簿序号：默认由原本覆盖该日的人担任（可单独指定担当）。
+   ===================================================================== */
+
+/* 特殊班：确实只占 1 天、且当天有特殊日配置 */
+const isSpecialSlot = s => !!(s && s.special && s.special.length);
+
+/* 已被特殊班实际占用的日期集合（只有真正成班的特殊日才挖空，避免漏天） */
+function ownedSpecialDates(){
+  const set = new Set();
+  for(const s of (state.shifts || [])){
+    if(!isSpecialSlot(s)) continue;
+    let d = parseYMD(s.start), end = parseYMD(s.end || s.start), guard = 0;
+    while(d <= end && guard++ < 400){ set.add(fmtDate(d)); d = addDays(d, 1); }
+  }
+  return set;
+}
+/* 从 start 起数 days 个「非特殊日」，得到结束日（跳过被挖空的日期） */
+function endByDays(start, days, owned){
+  const N = Math.max(1, parseInt(days, 10) || 1);
+  let d = parseYMD(start), n = 0, guard = 0;
+  while(guard++ < 4000){
+    if(!owned.has(fmtDate(d))) n++;
+    if(n >= N) break;
+    d = addDays(d, 1);
+  }
+  return fmtDate(d);
+}
+/* start..end 之间的有效值班天数（扣除特殊日占位） */
+function dutyDaysBetween(start, end){
+  const owned = ownedSpecialDates();
+  let d = parseYMD(start), n = 0, guard = 0;
+  const e = parseYMD(end);
+  while(d <= e && guard++ < 4000){ if(!owned.has(fmtDate(d))) n++; d = addDays(d, 1); }
+  return n;
+}
+/* 该班跨度内被特殊日挖空的日期 */
+function carvedDates(s){
+  if(!s || isSpecialSlot(s) || s.backward) return [];
+  const owned = ownedSpecialDates();
+  const out = [];
+  let d = parseYMD(s.start), guard = 0;
+  const e = parseYMD(s.end);
+  while(d <= e && guard++ < 400){
+    const ds = fmtDate(d);
+    if(owned.has(ds)) out.push(ds);
+    d = addDays(d, 1);
+  }
+  return out;
+}
+function clampDays(n){
+  const v = parseInt(n, 10);
+  return (Number.isFinite(v) && v >= 1 && v <= 365) ? v : defaultDays();
+}
+/* 依 days 重算某普通班的起点/终点：起点若被特殊日占用则顺延，终点按有效天数跳过特殊日 */
+function layoutNormal(s, owned){
+  if(s.backward){
+    s.days = clampDays(s.days);
+    s.end = fmtDate(addDays(parseYMD(s.start), s.days - 1));
+    return;
+  }
+  let d = parseYMD(s.start), guard = 0;
+  while(owned.has(fmtDate(d)) && guard++ < 90) d = addDays(d, 1);
+  s.start = fmtDate(d);
+  s.days = clampDays(s.days);
+  s.end = endByDays(s.start, s.days, owned);
+}
+
+/* 特殊日被删除/关闭后，回收当初为它建的 1 日挖空班（用户手动改过的保留） */
+function dropOrphanCarveSlots(){
+  const F = state.shifts;
+  for(let i = F.length - 1; i >= 0; i--){
+    const s = F[i];
+    if(!s.spCarve) continue;
+    if(specialsOn(s.start).length) continue;          /* 仍配着特殊日：保留 */
+    const touched = s.manual || s.rangeManual || s.spPerson || (state.handoverOverrides || {})[s.start];
+    if(touched){                                       /* 用户改过：保留这张卡，只是不再按“挖空班”算 */
+      s.spCarve = false; s.special = [];
+      continue;
+    }
+    if(s.start === state.anchorDate){
+      /* 起算日当天曾是特殊日、现在被关掉：这张卡是“锚点班”，不能删，
+         要恢复成普通班（按当前默认天数），并让后续班次重新衔接 */
+      s.spCarve = false; s.special = []; s.rangeManual = false;
+      s.days = defaultDays();
+      s.end = s.start;                                 /* 先置为 1 天，交给 layoutNormal 展开并触发顺延 */
+      continue;
+    }
+    F.splice(i, 1);
+  }
+}
+
+/* 为落在普通长班跨度内的特殊日补一张独立 1 日班。
+   - 默认由原本覆盖该日的人担任（不额外占名簿序号）；
+   - 若既无指定担当、又无人可用（名簿耗尽），不建空卡，该日仍由原长班覆盖（不漏天）。 */
+function materializeCarveSlots(){
+  const F = state.shifts;
+  let guard = 0;
+  while(guard++ < 160){
+    const owned = ownedSpecialDates();
+    /* 第一处“有特殊日、但还没成特殊班”的日期（只在普通班的跨度里找起点） */
+    let hit = null;
+    for(const s of F){
+      if(isSpecialSlot(s) || s.backward) continue;
+      let d = parseYMD(s.start), g = 0;
+      const e = parseYMD(s.end);
+      while(d <= e && g++ < 400){
+        const ds = fmtDate(d);
+        if(!owned.has(ds) && specialOwnerAt(ds)){ hit = { owner:s, date:ds }; break; }
+        d = addDays(d, 1);
+      }
+      if(hit) break;
+    }
+    if(!hit) break;
+    const sp0 = specialOwnerAt(hit.date);
+    if(!sp0) break;
+    /* 同一特殊日的连续日期合成一个特殊班（可以跨过长班边界） */
+    let a = hit.date, b = hit.date, g2 = 0;
+    while(g2++ < 400){
+      const nx = fmtDate(addDays(parseYMD(b), 1));
+      if(owned.has(nx)) break;
+      const sp = specialOwnerAt(nx);
+      if(!sp || sp.id !== sp0.id) break;
+      b = nx;
+    }
+    const person = String(sp0.person || '').trim() || String(hit.owner.person || hit.owner.auto || '').trim();
+    if(!person) break;   /* 名簿耗尽且无指定担当：不建空卡 */
+    const days = Math.round((parseYMD(b) - parseYMD(a)) / 864e5) + 1;
+    const seq = Number.isInteger(hit.owner.seq) ? hit.owner.seq : F.indexOf(hit.owner);
+    F.splice(F.indexOf(hit.owner) + 1, 0, {
+      id:newSlotId(), k:seq, seq, start:a, end:b, days,
+      person, auto:hit.owner.auto || '', special:[sp0],
+      manual:!String(sp0.person||'').trim() && !!hit.owner.manual,
+      rangeManual:false, custom:false,
+      spPerson:!!String(sp0.person||'').trim(), spCarve:true, backward:false
+    });
+  }
+}
+
+/* 特殊日处理总入口：回收失效挖空 → 补建特殊日 1 日班 → 长班顺延 → 后续级联后推 */
+/* 同一个特殊日被拆成相邻两张卡时合成一张（例如特殊日跨过长班边界） */
+function mergeAdjacentSpecialSlots(){
+  const F = state.shifts;
+  for(let i = F.length - 2; i >= 0; i--){
+    const a = F[i], b = F[i+1];
+    if(!isSpecialSlot(a) || !isSpecialSlot(b)) continue;
+    const sa = a.special[0], sb = b.special[0];
+    if(!sa || !sb || sa.id !== sb.id) continue;
+    if(fmtDate(addDays(parseYMD(a.end), 1)) !== b.start) continue;
+    a.end = b.end;
+    a.days = (a.days || 1) + (b.days || 1);
+    if(b.rangeManual) a.rangeManual = true;
+    F.splice(i + 1, 1);
+  }
+}
+
+function carveSpecials(){
+  dropOrphanCarveSlots();
+  materializeCarveSlots();
+  const F = state.shifts;
+  F.sort((a, b) => a.start < b.start ? -1 : (a.start > b.start ? 1 : 0));
+  mergeAdjacentSpecialSlots();
+  const owned = ownedSpecialDates();
+  for(let i = 0; i < F.length; i++){
+    const s = F[i];
+    if(isSpecialSlot(s)){ s.days = clampDays(s.days); s.end = fmtDate(addDays(parseYMD(s.start), s.days - 1)); continue; }
+    const runEnd = contiguousRunEnd(i);
+    const before = s.start + '|' + s.end + '|' + s.days;
+    layoutNormal(s, owned);
+    if(before !== (s.start + '|' + s.end + '|' + s.days)) cascadeFrom(i, false, runEnd);
+  }
+}
+
+/* 按稳定序号 seq 刷新自动近侍；手动近侍与手动时长保留。
+   名簿顺序耗尽后，auto/person 为空（未安排），不循环。 */
+function refreshAuto(){
+  const { roster } = rosterStartIndex();
+  if(!roster.length) return;
+  state.shifts.forEach((s, i) => {
+    const seq = Number.isInteger(s.seq) ? s.seq : (Number.isInteger(s.k) ? s.k : i);
+    s.seq = seq; s.k = seq;
+    const auto = rosterAutoAt(seq);
+    s.auto = auto;
+    s.special = specialsOn(s.start);
+    s.spPerson = !!(s.special[0] && s.special[0].person && s.special[0].person.trim());
+    if(!s.manual){
+      s.person = s.spPerson ? s.special[0].person.trim() : auto;
+    }
+    /* days 是「有效值班天数」，由结构操作/默认天数决定，不再从日历跨度反推 */
+    s.days = clampDays(Number.isFinite(s.days) ? s.days : (dayDiff(s.start, s.end) + 1));
+  });
+}
+
+/* 特殊日班跟随所属长班：序号与担当（长班顺延/改天数后不残留旧担当） */
+function syncCarveOwner(){
+  const F = state.shifts;
+  for(const s of F){
+    if(!s.spCarve || s.spPerson || s.carvePersonManual) continue;
+    const owner = F.find(x => !isSpecialSlot(x) && !x.backward && x.start <= s.start && s.start <= x.end);
+    if(!owner) continue;
+    if(Number.isInteger(owner.seq)){ s.seq = owner.seq; s.k = owner.seq; }
+    s.auto = owner.auto || '';
+    const p = String(owner.person || '').trim();
+    if(p) s.person = p;
+    s.manual = !!owner.manual;
+  }
+}
+/* 连续性修复（仅在原本相接的自动链上）+ 清理空尾 + 特殊日挖空/顺延 + 自动刷新 + 排序 */
+function normalizeForward(){
+  ensureShifts();
+  pruneDroppableBlanks();
+  carveSpecials();
+  refreshAuto();
+  state.shifts.sort((a, b) => a.start < b.start ? -1 : (a.start > b.start ? 1 : 0));
+  syncCarveOwner();
+}
+
+function computeSchedule(){
+  const st = state;
+  const roster = st.roster.map(x => (x||'').trim()).filter(Boolean);
+  SLOTS = []; IDX = new Map();
+  if(!roster.length) return;
+  normalizeForward();
+  SLOTS = state.shifts.slice();
+  /* 先登记特殊班（固定占当天），普通班再按「有效值班天数」跳过被挖空的日期 */
+  for(const s of SLOTS){
+    if(!isSpecialSlot(s)) continue;
+    let d = parseYMD(s.start), e = parseYMD(s.end || s.start), g = 0;
+    while(d <= e && g++ < 400){ IDX.set(fmtDate(d), s); d = addDays(d, 1); }
+  }
+  for(const s of SLOTS){
+    if(isSpecialSlot(s)) continue;
+    const need = Math.max(1, s.days || 1);
+    const end = parseYMD(s.end);
+    let d = parseYMD(s.start), n = 0, guard = 0;
+    while(n < need && d <= end && guard++ < 400){
+      const ds = fmtDate(d);
+      if(!IDX.has(ds)){ IDX.set(ds, s); n++; }
+      d = addDays(d, 1);
+    }
+  }
+}
+
+/* ---- 班次结构操作（均会顺延后续班） ---- */
+function setSlotDays(i, days){
+  const s = state.shifts[i]; if(!s) return;
+  const runEnd = contiguousRunEnd(i); /* 改 end 前快照原连续段 */
+  const n = Math.max(1, Math.min(365, parseInt(days, 10) || 1));
+  if(isSpecialSlot(s)){
+    /* 特殊日班：改天数 = 改这段特殊日的区间长度 */
+    s.days = n;
+    s.end = fmtDate(addDays(parseYMD(s.start), n - 1));
+    s.rangeManual = true;
+    if(s.special[0]) setSpecialSpan(s.special[0], s.start, s.end);
+    cascadeFrom(i, false, runEnd); normalizeForward(); commit();
+    return;
+  }
+  s.days = n;
+  s.end = endByDays(s.start, s.days, ownedSpecialDates());
+  s.rangeManual = true;
+  cascadeFrom(i, false, runEnd); normalizeForward(); commit();
+}
+function setSlotEnd(i, endDs){
+  const s = state.shifts[i]; if(!s) return;
+  if(endDs < s.start) endDs = s.start;
+  if(isSpecialSlot(s)){
+    const runEnd = contiguousRunEnd(i);
+    const n = Math.round((parseYMD(endDs) - parseYMD(s.start)) / 864e5) + 1;
+    s.days = Math.max(1, n);
+    s.end = fmtDate(addDays(parseYMD(s.start), s.days - 1));
+    s.rangeManual = true;
+    if(s.special[0]) setSpecialSpan(s.special[0], s.start, s.end);
+    cascadeFrom(i, false, runEnd); normalizeForward(); commit();
+    return;
+  }
+  const runEnd = contiguousRunEnd(i);
+  s.days = Math.max(1, dutyDaysBetween(s.start, endDs));
+  s.end = endByDays(s.start, s.days, ownedSpecialDates());
+  s.rangeManual = true;
+  cascadeFrom(i, false, runEnd); normalizeForward(); commit();
+}
+function deleteSlot(i){
+  if(i < 0 || i >= state.shifts.length) return;
+  if(i === 0){
+    state.shifts.splice(i, 1);
+    normalizeForward(); commit();
+    return;
+  }
+  const prevIdx = i - 1;
+  const runEnd = contiguousRunEnd(prevIdx); /* 删除前快照；删除后原下标 >=i 整体前移 */
+  state.shifts.splice(i, 1);
+  cascadeFrom(prevIdx, true, runEnd >= i ? runEnd - 1 : runEnd);
+  normalizeForward(); commit();
+}
+function addSlotAfter(i){
+  const F = state.shifts;
+  const prev = F[i]; if(!prev) return;
+  const runEnd = contiguousRunEnd(i); /* 插入前快照原连续段 */
+  const owned = ownedSpecialDates();
+  let start = fmtDate(addDays(parseYMD(prev.end), 1));
+  while(owned.has(start)) start = fmtDate(addDays(parseYMD(start), 1));
+  const days = defaultDays();
+  const idx = i + 1;
+  const seq = Number.isInteger(prev.seq) ? prev.seq + 1 : idx;
+  const auto = rosterAutoAt(seq);
+  const ns = {
+    id:newSlotId(), k:seq, seq, start, end:endByDays(start, days, owned),
+    days, person:auto, auto, special:[], manual:false, rangeManual:false,
+    custom:true, spPerson:false, backward:false
+  };
+  F.splice(idx, 0, ns);
+  cascadeFrom(idx, true, runEnd + 1); normalizeForward(); commit();
+  return ns.start;
+}
+
+/* 在某个空档日直接新增一个手动班次（不跨空档顺延）；若该日已在某班内则返回已有班。
+   若其后紧邻特殊日/固定班，自动把结束日截到其前一天。 */
+function addSlotAtDate(ds){
+  const F = ensureShifts();
+  if(slotOfDay(ds)) return slotOfDay(ds).start;
+  let idx = F.findIndex(s => s.start > ds);
+  if(idx < 0) idx = F.length;
+  const prev = F[idx-1];
+  const next = F[idx];
+  const start = ds;
+  const owned = ownedSpecialDates();
+  let days = defaultDays();
+  let end = endByDays(start, days, owned);
+  if(next && parseYMD(next.start) <= parseYMD(end)){
+    const before = fmtDate(addDays(parseYMD(next.start), -1));
+    if(parseYMD(before) < parseYMD(start)){ end = start; days = 1; }
+    else { end = before; days = Math.max(1, dutyDaysBetween(start, before)); }
+  }
+  const seq = (prev && Number.isInteger(prev.seq)) ? prev.seq + 1 : idx;
+  const auto = rosterAutoAt(seq);
+  const ns = {
+    id:newSlotId(), k:seq, seq, start, end, days,
+    person:'', auto, special:[], manual:false, rangeManual:false,
+    custom:true, spPerson:false, backward:false
+  };
+  F.splice(idx, 0, ns);
+  normalizeForward(); commit();
+  return start;
+}
+function restoreSlotAuto(i){
+  const s = state.shifts[i]; if(!s) return;
+  const runEnd = contiguousRunEnd(i);
+  s.manual = false; s.rangeManual = false;
+  const days = autoDaysAt(s.start);
+  s.days = days;
+  s.end = endByDays(s.start, days, ownedSpecialDates());
+  cascadeFrom(i, false, runEnd); normalizeForward(); commit();
+}
+function restoreAllRanges(){
+  const F = ensureForward();
+  const owned = ownedSpecialDates();
+  let cur = parseYMD(state.anchorDate);
+  for(const s of F){
+    if(s.backward) continue; /* 历史回溯班不参与“从起算日全部重排” */
+    s.rangeManual = false;
+    s.start = fmtDate(cur);
+    s.days = autoDaysAt(s.start);
+    s.end = endByDays(s.start, s.days, owned);
+    cur = addDays(parseYMD(s.end), 1);
+  }
+  normalizeForward(); commit();
+}
+/* 仅把新默认时长应用到「尚未手动设置时长」的前向自动班；自定义时长班、回溯历史班保持不动，
+   后续班按各自时长顺延。特殊日仍强制 1 天。 */
+function applyDefaultToAuto(){
+  const F = ensureForward();
+  let changed = 0;
+  for(let i = 0; i < F.length; i++){
+    const s = F[i];
+    if(s.rangeManual || s.backward) continue;
+    const runEnd = contiguousRunEnd(i); /* 改前快照；逐班顺延原连续段 */
+    const days = autoDaysAt(s.start);
+    if(s.days !== days){
+      s.days = days;
+      s.end = endByDays(s.start, days, ownedSpecialDates());
+      cascadeFrom(i, false, runEnd);
+      changed++;
+    }
+  }
+  normalizeForward(); commit();
+  return changed;
+}
+
+const hh = () => pad(state.handoverHour||0) + ':' + pad(state.handoverMinute||0);
+function isZeroClock(){ return (state.handoverHour||0) === 0 && (state.handoverMinute||0) === 0; }
+/* 覆盖值格式：YYYY-MM-DDTHH:MM（本地时间） */
+function parseHandover(ov){
+  const [d,t] = ov.split('T');
+  const [y,m,da] = d.split('-').map(Number);
+  const [h,mi] = t.split(':').map(Number);
+  return new Date(y, m-1, da, h, mi, 0);
+}
+/* 某班的交接（开始）时刻：单班覆盖优先，否则用就任首日-1 的全局 HH:MM（00:00 视为就任当日零点） */
+function startMoment(s){
+  const ov = state.handoverOverrides && state.handoverOverrides[s.start];
+  if(ov) return parseHandover(ov);
+  const base = addDays(parseYMD(s.start), isZeroClock() ? 0 : -1);
+  base.setHours(state.handoverHour||0, state.handoverMinute||0, 0, 0);
+  return base;
+}
+/* 本班自身的结束交接点：就任末日的全局 HH:MM（00:00 视为末日次日零点） */
+function ownEndMoment(s){
+  const base = addDays(parseYMD(s.end), isZeroClock() ? 1 : 0);
+  base.setHours(state.handoverHour||0, state.handoverMinute||0, 0, 0);
+  return base;
+}
+/* 某班结束时刻：仅当与下一班首尾相接（无空档）时取下一班开始时刻（含其单独交接覆盖）；
+   若中间存在空档/被特殊日隔开，则在本班自身结束交接点收口，不把空档算进本班窗口。 */
+function endMoment(s){
+  const nx = nextSlot(s);
+  if(nx && nx.start === fmtDate(addDays(parseYMD(s.end), 1))) return startMoment(nx);
+  return ownEndMoment(s);
+}
+function handoverDate(s){ return fmtDate(startMoment(s)); }
+function slotTimeLabel(s){
+  const ov = state.handoverOverrides && state.handoverOverrides[s.start];
+  if(ov) return ov.slice(11,16);
+  return hh();
+}
+function slotHandoverInfo(s){
+  const ov = state.handoverOverrides && state.handoverOverrides[s.start];
+  if(ov){ const [d,t] = ov.split('T'); return { date:d, time:t.slice(0,5), override:true }; }
+  return { date: handoverDate(s), time: hh(), override:false };
+}
+
+function slotOfDay(ds){ return IDX.get(ds) || null; }
+/* 当前当班者：按「交接时刻切日」判定 ——
+   交接时刻之后算次日（次日所属的班次已在岗），之前算当天。
+   这样长班被特殊日挖空时，特殊日当天会正确落到特殊班，而不是长班。 */
+function slotNow(){
+  const now = new Date(), t = now.getTime();
+  const ds = fmtDate(now);
+  const b = parseYMD(ds);
+  b.setHours(state.handoverHour || 0, state.handoverMinute || 0, 0, 0);
+  let day = t >= b.getTime() ? fmtDate(addDays(parseYMD(ds), 1)) : ds;
+  let s = slotOfDay(day);
+  if(s && startMoment(s).getTime() > t){
+    /* 该班交接时刻被单独推迟：仍由上一班在岗 */
+    const p = prevSlot(s);
+    if(p && endMoment(p).getTime() > t) s = p;
+  }
+  if(!s) s = slotOfDay(ds);
+  if(!s){
+    const lo = t - 2*86400000, hi = t + 3*86400000;
+    const cand = SLOTS.filter(x => startMoment(x).getTime() <= hi && endMoment(x).getTime() >= lo);
+    for(const x of cand){ if(t >= startMoment(x).getTime() && t < endMoment(x).getTime()) return x; }
+  }
+  return s || null;
+}
+/* 下一班：优先取「本班结束次日的实际归属班」，否则取数组里的下一班（中间可能有空档） */
+function nextSlot(s){
+  if(!s) return null;
+  const nxt = slotOfDay(fmtDate(addDays(parseYMD(s.end), 1)));
+  if(nxt && nxt !== s) return nxt;
+  const i = SLOTS.indexOf(s);
+  return i >= 0 ? (SLOTS[i+1] || null) : null;
+}
+function prevSlot(s){ const i = SLOTS.indexOf(s); return i > 0 ? SLOTS[i-1] : null; }
+/* 该班在某日的「第几天」（按有效值班日计，跳过被特殊日挖空的日期） */
+function dutyIndexAt(s, ds){
+  if(!s || ds < s.start) return 0;
+  const owned = ownedSpecialDates();
+  let d = parseYMD(s.start), n = 0, guard = 0;
+  const e = parseYMD(ds);
+  while(d <= e && guard++ < 4000){
+    if(!owned.has(fmtDate(d))) n++;
+    d = addDays(d, 1);
+  }
+  return n;
+}
+function personColor(name){
+  const n = (name||'').trim();
+  if(!n) return '#aab2bd';
+  const i = state.roster.map(x=>(x||'').trim()).indexOf(n);
+  if(i >= 0) return PALETTE[mod(i, PALETTE.length)];
+  let h = 0;
+  for(let k=0;k<n.length;k++) h = (h*31 + n.charCodeAt(k)) % 9973;
+  return PALETTE[mod(h, PALETTE.length)];
+}
+
+/* ---------------- 视图：今日 ---------------- */
+function viewToday(){
+  const now = new Date(), todayDs = fmtDate(now);
+  const s = slotNow();
+  const hasRoster = (state.roster || []).some(n => String(n || '').trim());
+
+  /* 完全没有班次：区分“名簿为空”和“超出已生成范围”，都给出可操作入口 */
+  if(!s){
+    if(!hasRoster){
+      return `<div class="empty">${t('today.emptyNoRoster')}<br><br>
+        <button class="addbtn" data-go="settings">${t('btn.goSettings')}</button></div>`;
+    }
+    return `<div class="empty">${t('today.emptyNoSlot')}<br><br>
+      <button class="addbtn" data-add-today>${t('btn.addToday')}</button>
+      <button class="addbtn" data-begin-today style="margin-top:8px">${t('btn.beginToday')}</button>
+      <button class="addbtn" data-go="settings" style="margin-top:8px">${t('btn.adjustAnchor')}</button></div>`;
+  }
+
+  const nx = nextSlot(s);
+  const pv = prevSlot(s);
+  const dayIdx = dutyIndexAt(s, todayDs);
+  const inRange = slotOfDay(todayDs) === s;
+  const sp = s.special[0];
+  const blank = isBlankPerson(s);
+  const big = !blank && s.person.length > 5;
+
+  const endT = endMoment(s).getTime();
+  const left = endT - now.getTime();
+  const dLeft = Math.floor(left / 86400000);
+  const hLeft = Math.floor(left % 86400000 / 3600000);
+  const mLeft = Math.floor(left % 3600000 / 60000);
+
+  /* 七日分 */
+  let strip = '';
+  for(let i=0;i<7;i++){
+    const ds = fmtDate(addDays(now, i));
+    const ss = slotOfDay(ds);
+    const col = ss ? personColor(ss.person) : '#cfd6de';
+    const nm = !ss ? '—' : (isBlankPerson(ss) ? '<span class="unassigned">' + esc(t('abbr.blank')) + '</span>' : esc(abbr(ss.person)));
+    strip += `<button class="day ${i===0?'now':''}" data-day="${ds}">
+       <span class="wd">${wdName(parseYMD(ds).getDay())}</span>
+       <span class="dd">${parseInt(ds.split('-')[2],10)}</span>
+       <span class="nm" style="color:${col}">${nm}</span>
+     </button>`;
+  }
+
+  /* 直近の交代 4 件 */
+  let list = '';
+  const i0 = SLOTS.indexOf(s);
+  SLOTS.slice(i0, i0+4).forEach((x, idx) => {
+    const ow = !isBlankPerson(x) && x.spCarve ? carveOwner(x) : null;
+    list += `<button class="row ${idx===0?'now':''} ${ow?'sub':''}" data-edit="${x.start}">
+      <div class="row-d"><b>${md(handoverDate(x))}</b><span>${slotTimeLabel(x)}</span></div>
+      <div class="row-mid">
+        <div class="row-flow">${flowHtml(x)}</div>
+        <div class="row-sub">${rangeLine(x)}${ow?' ・ <span style="color:#7d6a9c">'+esc(t('row.interposed',{a:md(ow.start),b:md(ow.end)}))+'</span>':''}${x.manual?' ・ '+t('row.manual'):''}${(state.handoverOverrides||{})[x.start]?' ・ '+t('row.hoOverride'):''}</div>
+      </div>
+      <div class="row-tag">${x.special.length?'★'+esc(spName(x.special[0])):''}</div>
+    </button>`;
+  });
+
+  const rosterFlow = (state.roster || []).filter(Boolean)
+    .map(n=>`<span style="color:${personColor(n)}">${esc(n)}</span>`).join('<i>→</i>');
+
+  return `
+  <section class="hero clickable" id="heroCard" data-hero="${s.start}">
+    <div class="hero-meta"><span>${dateLong(todayDs)}</span><span>${t('handoverSuffix',{t:slotTimeLabel(s)})}</span></div>
+    <div class="hero-kicker">${blank?t('today.kickerBlank'):t('today.kicker')}</div>
+    <div class="hero-name ${big?'sm':''}" style="color:${personColor(s.person)}">${blank?esc(t('unassigned')):esc(s.person)}</div>
+    <div class="hero-range">${s.start===s.end?t('today.heroRangeOne',{a:md(s.start)}):t('today.heroRange',{a:md(s.start),b:md(s.end)})}${
+      inRange ? ' ・ ' + t('today.dayN',{n:Math.max(1, dayIdx)})
+              : (todayDs === handoverDate(s) ? ' ' + t('today.sinceHandover',{t:slotTimeLabel(s)}) : '')
+    }</div>
+    <div class="badges">
+      <span class="badge">${daysBadge(s.days)}</span>
+      ${sp?`<span class="badge fuji">★ ${esc(spPair(sp))}</span>`:''}
+      ${carvedDates(s).length?`<span class="badge fuji">${esc(t('badge.carve',{d:fmtDateList(carvedDates(s))}))}</span>`:''}
+      ${s.manual?`<span class="badge">${t('badge.manual')}</span>`:''}
+      ${blank?`<span class="badge">${t('badge.blank')}</span>`:''}
+    </div>
+    <button type="button" class="addbtn hero-edit-btn" data-edit="${s.start}">${blank?t('btn.assignToday'):t('btn.editToday')}</button>
+  </section>
+
+  ${!inRange && pv ? `<button type="button" class="hint-link" data-edit="${pv.start}" style="display:block;text-align:left;margin:10px 20px 0">${t('today.prevNote',{t:slotTimeLabel(s),c:personColor(pv.person),name:isBlankPerson(pv)?esc(t('unassigned')):esc(pv.person)})}</button>` : ''}
+
+  <section class="panel">
+    <div class="panel-label">${t('panel.next')}</div>
+    <div class="count">
+      <div>
+        <div class="count-big" id="cd">${t('countdown',{d:dLeft,h:hLeft,m:mLeft})}</div>
+        <div class="count-sub">${md(fmtDate(endMoment(s)))} ${nx?slotTimeLabel(nx):hh()} → ${esc(t('next.person'))}</div>
+      </div>
+      <div class="count-right">
+        <span>${t('next.person')}</span>
+        <b style="color:${nx?personColor(nx.person):'inherit'}">${nx?nameHtml(nx):'—'}</b>
+        <span>${nx?md(nx.start)+'–'+md(nx.end):''}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-label">${t('panel.week')}</div>
+    <div class="strip">${strip}</div>
+  </section>
+
+  <section style="margin-top:6px">
+    <div class="month-head" style="margin-left:18px; margin-right:18px">${t('section.upcoming')}</div>
+    <div class="rows">${list}</div>
+  </section>
+
+  <section style="margin:16px 18px 0">
+    <div class="panel" style="padding:15px 15px 14px">
+      <div class="panel-label" style="margin-bottom:9px">${t('panel.roster')}</div>
+      <div class="roster-flow">${rosterFlow ? rosterFlow + '<i>→</i><span class="roster-end">' + esc(t('roster.end')) + '</span>' : '<span class="unassigned">' + esc(t('roster.none')) + '</span>'}</div>
+      <div class="hint" style="margin-top:9px">
+        ${t('roster.summary',{a:state.anchorDate.replace(/-/g,'/'),p:esc(state.anchorPerson || t('roster.none')),t:hh(),n:defaultDays()})}
+      </div>
+      <button class="addbtn" data-go="settings" style="margin-top:11px">${t('btn.editRoster')}</button>
+    </div>
+  </section>
+  `;
+}
+
+/* ---------------- 视图：排班 ---------------- */
+function viewSchedule(){
+  const hasRoster = (state.roster || []).some(n => String(n || '').trim());
+  if(!SLOTS.length){
+    return `<div class="empty">${hasRoster ? t('schedule.emptyNoShift') : t('schedule.emptyNoRoster')}<br><br>
+      <button class="addbtn" data-go="settings">${t('btn.goSettingsAdd')}</button></div>`;
+  }
+  const nowS = slotNow() || SLOTS[0];
+  const i0 = Math.max(0, SLOTS.indexOf(nowS) - 3);
+  const slice = SLOTS.slice(i0, i0 + 34);
+  let html = `<div class="hint" style="margin:12px 18px 0">${t('schedule.hint')}</div>`;
+  let curMonth = '';
+  slice.forEach(x => {
+    const mo = t('schedule.month', { y:x.start.slice(0,4), m:parseInt(x.start.slice(5,7),10) });
+    if(mo !== curMonth){
+      curMonth = mo;
+      html += `<div class="month-head" style="margin-left:18px;margin-right:18px">${mo}</div>`;
+    }
+    const blank = isBlankPerson(x);
+    const owner = !blank && x.spCarve ? carveOwner(x) : null;
+    html += `<button class="row ${x === nowS ? 'now' : ''} ${owner ? 'sub' : ''}" data-edit="${x.start}">
+      <div class="row-d"><b>${md(handoverDate(x))}</b><span>${slotTimeLabel(x)}</span></div>
+      <div class="row-mid">
+        <div class="row-flow">${flowHtml(x)}</div>
+        <div class="row-sub">${rangeLine(x)}${owner?' ・ <span style="color:#7d6a9c">'+esc(t('row.interposed',{a:md(owner.start),b:md(owner.end)}))+'</span>':''}${blank?' ・ <span style="color:#aab2bd">'+esc(t('row.blank'))+'</span>':''}${x.manual?' ・ <span style="color:#a8626a">'+esc(t('row.manual'))+'</span>':''}${x.rangeManual?' ・ <span style="color:#6f6096">'+esc(t('row.rangeCustom'))+'</span>':''}${x.custom?' ・ <span style="color:#5d7a52">'+esc(t('row.custom'))+'</span>':''}${(state.handoverOverrides||{})[x.start]?' ・ <span style="color:#6f6096">'+esc(t('row.hoOverride'))+'</span>':''}</div>
+      </div>
+      <div class="row-tag">${x.special.length?'★'+esc(spName(x.special[0]))+((x.days||1)>1?'（'+esc(t('sp.daysSuffix',{n:x.days}))+'）':''):''}${owner?'<i class="sp-borrow">'+esc(t(owner && owner.person === x.person ? 'row.borrowed' : 'row.spStandalone'))+'</i>':''}</div>
+    </button>`;
+  });
+  return html;
+}
+
+/* ---------------- 视图：日历 ---------------- */
+function viewCalendar(){
+  const now = new Date();
+  if(!calCursor) calCursor = { y: now.getFullYear(), m: now.getMonth()+1 };
+  const { y, m } = calCursor;
+  const first = new Date(y, m-1, 1, 12);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const lead = first.getDay();
+  const todayDs = fmtDate(now);
+
+  let cells = '';
+  for(let d=1; d<=daysInMonth; d++){
+    const ds = ymd(y,m,d);
+    const s = slotOfDay(ds);
+    const isToday = ds === todayDs;
+    /* 有名簿耗尽后留空的特殊日：日历仍打 ★，提示这是配置好的特殊日（尚未配置担当） */
+    const cfgSp = (!s || !s.special.length) ? (specialsOn(ds)[0] || null) : null;
+    const sp = s && s.special.length ? s.special[0] : cfgSp;
+    const blankCell = s && isBlankPerson(s);
+    const nmHtml = !s ? '—' : (blankCell ? '<span class="unassigned">' + esc(t('abbr.blank')) + '</span>' : esc(abbr(s.person)));
+    cells += `<button class="cell ${isToday?'today':''} ${sp?'sp':''} ${s?'':'none'} ${blankCell?'blank':''}"
+        data-day="${ds}" ${d===1?`style="grid-column:${lead+1}"`:''}>
+      <span class="dn">${d}</span>
+      <span class="nm" style="color:${s?personColor(s.person):'#cfd6de'}">${nmHtml}</span>
+      ${sp?'<span class="st">★</span>':''}
+    </button>`;
+  }
+
+  const legend = state.roster.filter(Boolean).map(n =>
+    `<span><i class="dot" style="background:${personColor(n)}"></i>${esc(n)}</span>`).join('')
+    + `<span><i class="dot" style="background:#aab2bd"></i>${esc(t('cal.legendBlank'))}</span>`;
+
+  return `
+  <div class="calbar">
+    <button class="navbtn" data-move="-1" aria-label="${esc(t('btn.prevMonth'))}">‹</button>
+    <div class="m">${t('cal.title',{y,m})}<small>${t('cal.sub',{m})}</small></div>
+    <button class="navbtn" data-move="1" aria-label="${esc(t('btn.nextMonth'))}">›</button>
+  </div>
+  <div class="cal-wrap">
+    <div class="wd-row">${Array.from({length:7},(_,i)=>`<div>${wdName(i)}</div>`).join('')}</div>
+    <div class="grid">${cells}</div>
+  </div>
+  <div class="legend">${legend}</div>
+  <div class="hint" style="margin:14px 18px 0">${t('cal.hint')}</div>
+  <div style="margin:14px 16px 0"><button class="addbtn" data-today>${t('btn.thisMonth')}</button></div>
+  `;
+}
+
+/* ---------------- 自绘选择器（不依赖系统 select/date） ---------------- */
+function pickHM(h0, m0, cb){
+  let h = (h0===undefined || h0===null) ? 0 : h0;
+  let m = (m0===undefined || m0===null) ? 0 : m0;
+  const draw = () => {
+    const hours = Array.from({length:24}, (_,i) =>
+      `<button class="pick ${i===h?'on':''}" data-h="${i}">${pad(i)}</button>`).join('');
+    const mins = Array.from({length:60}, (_,i) =>
+      `<button class="pick ${i===m?'on':''}" data-m="${i}">${pad(i)}</button>`).join('');
+    openSheet(`
+      <div class="sheet-head"><div class="sheet-title">${esc(t('pick.hm.title'))}</div><button class="x" data-close>×</button></div>
+      <div class="hint" style="margin:0 0 4px">${esc(t('pick.hm.hint'))}</div>
+      <div class="hm-title">${esc(t('pick.hour'))}</div>
+      <div class="pickgrid">${hours}</div>
+      <div class="hm-title">${esc(t('pick.minute'))}</div>
+      <div class="pickgrid scroll">${mins}</div>
+      <div class="sheet-actions">
+        <button class="btn ghost" data-close>${esc(t('btn.cancel'))}</button>
+        <button class="btn primary" id="hmOk">${esc(t('btn.ok'))}</button>
+      </div>`);
+    bindClose();
+    sheetEl.querySelectorAll('[data-h]').forEach(b => b.addEventListener('click', () => {
+      h = parseInt(b.dataset.h,10); draw();
+    }));
+    sheetEl.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+      m = parseInt(b.dataset.m,10); draw();
+    }));
+    sheetEl.querySelector('#hmOk').addEventListener('click', () => {
+      closeSheet(); cb(h, m);
+    });
+  };
+  draw();
+}
+
+function pickPerson(cur, cb, allowAuto){
+  const autoRow = allowAuto ? `<button class="${!cur?'on':''}" data-p="">${esc(t('pick.person.auto'))}</button>` : '';
+  const list = autoRow + state.roster.filter(Boolean).map(n =>
+    `<button class="${n===cur?'on':''}" data-p="${esc(n)}">${esc(n)}</button>`).join('');
+  openSheet(`
+    <div class="sheet-head"><div class="sheet-title">${esc(t('pick.person.title'))}</div><button class="x" data-close>×</button></div>
+    <div class="hint" style="margin:0 0 4px">${esc(t('pick.person.hint'))}</div>
+    <div class="picklist">${list}</div>`);
+  bindClose();
+  sheetEl.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => {
+    closeSheet(); cb(b.dataset.p);
+  }));
+}
+
+function pickDate(cur, cb, title){
+  const base = cur || fmtDate(new Date());
+  let y = parseInt(base.slice(0,4),10), m = parseInt(base.slice(5,7),10);
+  const draw = () => {
+    const lead = new Date(y, m-1, 1, 12).getDay();
+    const dim = new Date(y, m, 0).getDate();
+    let cells = '';
+    for(let d=1; d<=dim; d++){
+      const ds = ymd(y,m,d);
+      cells += `<button class="dc ${ds===cur?'on':''}" data-dd="${d}" ${d===1?`style="grid-column:${lead+1}"`:''}>${d}</button>`;
+    }
+    openSheet(`
+      <div class="sheet-head"><div class="sheet-title">${esc(title || t('pick.date.title'))}</div><button class="x" data-close>×</button></div>
+      <div class="calbar" style="margin:0 0 6px">
+        <button class="navbtn" data-ym="-1">‹</button>
+        <div class="m">${t('cal.title',{y,m})}</div>
+        <button class="navbtn" data-ym="1">›</button>
+      </div>
+      <div class="wd-row">${Array.from({length:7},(_,i)=>`<div>${wdName(i)}</div>`).join('')}</div>
+      <div class="dc-grid">${cells}</div>`);
+    bindClose();
+    sheetEl.querySelectorAll('[data-ym]').forEach(b => b.addEventListener('click', () => {
+      const n = parseInt(b.dataset.ym,10);
+      m += n;
+      if(m < 1){ m = 12; y--; }
+      if(m > 12){ m = 1; y++; }
+      draw();
+    }));
+    sheetEl.querySelectorAll('[data-dd]').forEach(b => b.addEventListener('click', () => {
+      const ds = ymd(y, m, parseInt(b.dataset.dd,10));
+      closeSheet(); cb(ds);
+    }));
+  };
+  draw();
+}
+
+function pickMonthDay(m0, d0, cb){
+  let mm = m0 || 1, dd = d0 || 1;
+  const months = Array.from({length:12}, (_,i) =>
+    `<button class="pick ${i+1===mm?'on':''}" data-m="${i+1}">${esc(t('monthUnit',{m:i+1}))}</button>`).join('');
+  const days = Array.from({length:31}, (_,i) =>
+    `<button class="pick ${i+1===dd?'on':''}" data-d="${i+1}">${i+1}</button>`).join('');
+  openSheet(`
+    <div class="sheet-head"><div class="sheet-title">${esc(t('pick.md.title'))}</div><button class="x" data-close>×</button></div>
+    <label class="field-label">${esc(t('label.month'))}</label>
+    <div class="pickgrid" style="grid-template-columns:repeat(6,minmax(0,1fr))">${months}</div>
+    <label class="field-label">${esc(t('label.day'))}</label>
+    <div class="pickgrid" style="grid-template-columns:repeat(7,minmax(0,1fr))">${days}</div>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close>${esc(t('btn.cancel'))}</button>
+      <button class="btn primary" id="pickMdOk">${esc(t('btn.mdOk'))}</button>
+    </div>`);
+  bindClose();
+  sheetEl.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+    mm = parseInt(b.dataset.m,10);
+    sheetEl.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  sheetEl.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+    dd = parseInt(b.dataset.d,10);
+    sheetEl.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b));
+  }));
+  sheetEl.querySelector('#pickMdOk').addEventListener('click', () => { closeSheet(); cb(mm, dd); });
+}
+
+/* ---------------- 视图：设定 ---------------- */
+function viewSettings(){
+  const rosterRows = state.roster.map((n,i) => `
+    <div class="roster-row">
+      <span class="idx">${i+1}</span>
+      <input class="input full" data-roster="${i}" value="${esc(n)}" placeholder="${esc(t('ph.name'))}">
+      <button class="mini" data-up="${i}">↑</button>
+      <button class="mini" data-down="${i}">↓</button>
+      <button class="mini" data-del="${i}">×</button>
+    </div>`).join('');
+
+  const spRows = state.specials.map(sp => {
+    const nm = spName(sp);
+    const n = spLen(sp);
+    const label = sp.kind === 'lunar'
+      ? t('sp.kindLunar',{name:nm})
+      : `${spRangeText(sp) || (sp.m ? sp.m+'/'+sp.d : '')} ${nm}`;
+    const otherRaw = isJa() ? (sp.zh || '') : (sp.jp || '');
+    const other = (otherRaw && otherRaw !== nm) ? otherRaw : '';
+    const subParts = [];
+    subParts.push(t('sp.daysSuffix',{n}));
+    if(sp.person) subParts.push(t('sp.person',{p:sp.person}));
+    else if(other) subParts.push(other);
+    if(sp.kind === 'lunar') subParts.push(t('sp.lunarYears',{list:Object.values(SPRING).map(d=>md(d)).join('・')}));
+    const sub = subParts.join(' ・ ');
+    return `<div class="sp-row">
+      <div class="it" data-editsp="${sp.id}"><b>${esc(label)}</b><small>${esc(sub)}</small></div>
+      ${sp.kind!=='lunar'?`<button class="mini" data-delsp="${sp.id}">×</button>`:''}
+      <button class="sw ${sp.on?'on':''}" data-togglesp="${sp.id}"></button>
+    </div>`;
+  }).join('');
+
+  const ns = slotNow();
+  const anchorView = state.anchorDate.replace(/-/g, '/');
+  const manualCount = state.shifts.filter(s => s.manual).length;
+  const rangeCount = state.shifts.filter(s => s.rangeManual).length;
+
+  return `
+  <div class="card">
+    <h3>${esc(t('settings.basic'))}</h3>
+    <div class="field">
+      <label>${esc(t('settings.lang'))}</label>
+      <div class="seg" id="langSeg">
+        <button type="button" data-lang="zh" class="${!isJa()?'on':''}">中文</button>
+        <button type="button" data-lang="ja" class="${isJa()?'on':''}">日本語</button>
+      </div>
+    </div>
+    <div class="hint" style="margin:-4px 0 10px">${esc(t('settings.langHint'))}</div>
+    <div class="field">
+      <label>${esc(t('label.handover'))}</label>
+      <div class="ctl">
+        <button class="setbtn" data-pick="hm"><b>${hh()}</b><i>▼</i></button>
+      </div>
+    </div>
+    <div class="hint" style="margin:-4px 0 4px">${esc(t('hint.handover'))}</div>
+    <div class="fieldcol">
+      <label>${esc(t('label.defaultDays'))}</label>
+      <div class="chips" id="defDaysChips">
+        ${[1,2,3,5,7].map(n=>`<button type="button" class="chip ${defaultDays()===n?'on':''}" data-dd="${n}">${esc(t('chip.days',{n}))}</button>`).join('')}
+      </div>
+      <input class="input full" id="defDaysInput" type="text" inputmode="numeric" value="${defaultDays()}" placeholder="${esc(t('ph.defDays'))}">
+      <div class="hint" style="margin-top:6px">${esc(t('hint.defaultDays'))}</div>
+    </div>
+    <div class="field">
+      <label>${esc(t('label.anchor'))}</label>
+      <div class="ctl">
+        <button class="setbtn" data-pick="date"><b>${anchorView}</b><i>▼</i></button>
+      </div>
+    </div>
+    <div class="fieldcol">
+      <label>${esc(t('label.anchorPerson'))}</label>
+      <input class="input full" id="apInput" value="${esc(state.anchorPerson)}" placeholder="${esc(t('ph.anchorPerson'))}">
+      <div class="chips">
+        ${state.roster.filter(Boolean).map(n=>`<button class="chip ${n===state.anchorPerson?'on':''}" data-ap="${esc(n)}">${esc(n)}</button>`).join('')}
+      </div>
+      <button class="addbtn" id="apAdd" style="display:none;margin-top:2px">${t('settings.apAdd',{n:'<span id="apAddName"></span>'})}</button>
+    </div>
+    <div class="hint" style="margin-top:12px">
+      ${t('hint.anchor',{n:defaultDays()})}
+    </div>
+    <div class="hint" id="syncLine" style="margin-top:6px;color:#8a7a55">${syncText()}</div>
+  </div>
+
+  <div class="card">
+    <h3>${esc(t('settings.roster'))}</h3>
+    ${rosterRows}
+    <button class="addbtn" id="addRoster">${esc(t('btn.addRoster'))}</button>
+    <div class="hint" style="margin-top:10px">${esc(t('hint.roster'))}</div>
+  </div>
+
+  <div class="card">
+    <h3>${esc(t('settings.specials'))}</h3>
+    ${spRows}
+    <button class="addbtn" id="addSp">${esc(t('btn.addSp'))}</button>
+    <div class="hint" style="margin-top:10px">${esc(t('hint.specials'))}</div>
+  </div>
+
+  <div class="card">
+    <h3>${esc(t('settings.data'))}</h3>
+    <div class="field"><label>${esc(t('label.manualSlots'))}</label><span class="hint">${esc(t('unit.items',{n:manualCount}))}</span></div>
+    <div class="field"><label>${esc(t('label.rangeSlots'))}</label><span class="hint">${esc(t('unit.items',{n:rangeCount}))}</span></div>
+    <div class="field"><label>${esc(t('label.hoSlots'))}</label><span class="hint">${esc(t('unit.items',{n:Object.keys(state.handoverOverrides).length}))}</span></div>
+    ${manualCount?`<button class="addbtn" id="clearOv" style="margin-bottom:8px">${esc(t('btn.clearOv'))}</button>`:''}
+    <button class="addbtn" id="applyAutoRange" style="margin-bottom:8px">${esc(t('btn.applyAutoRange',{n:defaultDays()}))}</button>
+    <div class="hint" id="rangeMsg" style="margin:0 0 8px"></div>
+    ${rangeCount?`<button class="addbtn" id="clearRange" style="margin-bottom:8px">${esc(t('btn.clearRange',{n:defaultDays()}))}</button>`:''}
+    ${Object.keys(state.handoverOverrides).length?`<button class="addbtn" id="clearHo" style="margin-bottom:8px">${esc(t('btn.clearHo'))}</button>`:''}
+    <button class="addbtn danger" id="resetAll">${esc(t('btn.resetAll'))}</button>
+  </div>
+
+  ${cloudCardHTML()}
+
+  <div style="height:8px"></div>`;
+}
+
+function syncText(){
+  const ns = slotNow();
+  const who = !ns ? '—' : (isBlankPerson(ns) ? '<span class="unassigned">' + esc(t('unassigned')) + '</span>' : esc(ns.person));
+  const range = ns ? t('sync.range',{a:md(ns.start),b:md(ns.end)}) : '';
+  return t('sync.now',{who,range});
+}
+
+/* ---------------- 渲染 ---------------- */
+function render(){
+  const v = document.getElementById('view');
+  /* 语言相关外壳：<html lang>、标题、页头副标题、底栏标签 */
+  try{ document.documentElement.lang = isJa() ? 'ja' : 'zh-CN'; }catch(e){}
+  try{ document.title = t('doc.title'); }catch(e){}
+  const sub = document.getElementById('appbarSub');
+  if(sub) sub.textContent = t('sub.title',{t:hh()});
+  const brand = document.querySelector('.brand-jp');
+  if(brand) brand.textContent = t('brand');
+  const maps = { today:viewToday, schedule:viewSchedule, calendar:viewCalendar, settings:viewSettings };
+  try{
+    v.innerHTML = (maps[route] || viewToday)();
+  }catch(err){
+    v.innerHTML = '<div style="padding:40px 18px;font-size:13px;line-height:1.9;color:#a8626a">' + esc(t('err.render',{e:String((err && err.message) || err)})) + '</div>';
+  }
+  document.querySelectorAll('.tabbar button').forEach(b => {
+    b.classList.toggle('on', b.dataset.tab === route);
+    const span = b.querySelector('span');
+    if(span) span.textContent = t('tab.' + b.dataset.tab);
+    if(!b.dataset.bound){
+      b.dataset.bound = '1';
+      b.addEventListener('click', () => go(b.dataset.tab));
+    }
+  });
+  bindView();
+  if(route === 'today') startTimer();
+  else stopTimer();
+}
+
+function bindView(){
+  document.querySelectorAll('[data-edit]').forEach(b =>
+    b.addEventListener('click', () => openSlotEditor(b.dataset.edit)));
+  document.querySelectorAll('[data-day]').forEach(b =>
+    b.addEventListener('click', () => openDayInfo(b.dataset.day)));
+  document.querySelectorAll('[data-move]').forEach(b =>
+    b.addEventListener('click', () => { shiftMonth(parseInt(b.dataset.move,10)); }));
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+  /* 今日大卡片整体可点（按钮自身也有 data-edit，避免重复触发） */
+  const heroCard = document.getElementById('heroCard');
+  if(heroCard){
+    heroCard.addEventListener('click', e => {
+      if(e.target.closest('[data-edit]')) return;
+      openSlotEditor(heroCard.dataset.hero);
+    });
+  }
+  document.querySelectorAll('[data-begin-today]').forEach(b => b.addEventListener('click', () => {
+    beginAt(fmtDate(new Date()));
+  }));
+  document.querySelectorAll('[data-add-today]').forEach(b => b.addEventListener('click', () => {
+    const start = addSlotAtDate(fmtDate(new Date()));
+    openSlotEditor(start);
+  }));
+  const todayBtn = document.querySelector('[data-today]');
+  if(todayBtn) todayBtn.addEventListener('click', () => {
+    const now = new Date(); calCursor = { y:now.getFullYear(), m:now.getMonth()+1 }; render();
+  });
+
+  /* 设定页：语言切换（立即全站生效并持久化） */
+  document.querySelectorAll('#langSeg [data-lang]').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.lang;
+    if(v !== 'zh' && v !== 'ja') return;
+    if(state.lang === v) return;
+    state.lang = v;
+    save();
+    render();
+    scheduleCloudPush();
+  }));
+
+  /* 设定页：自绘选择器 */
+  document.querySelectorAll('[data-pick]').forEach(btn => btn.addEventListener('click', () => {
+    const k = btn.dataset.pick;
+    if(k === 'hm') pickHM(state.handoverHour, state.handoverMinute, (h,m) => {
+      state.handoverHour = h; state.handoverMinute = m; commit();
+    });
+    if(k === 'date') pickDate(state.anchorDate, d => { state.anchorDate = d; state.shifts = []; state.backwardMaterialized = false; commit(); }, t('pick.anchorDate'));
+    if(k === 'person') pickPerson(state.anchorPerson, n => { state.anchorPerson = n; commit(); });
+  }));
+  const apInp = document.getElementById('apInput');
+  if(apInp){
+    const toggleAdd = () => {
+      const v = apInp.value.trim();
+      const box = document.getElementById('apAdd');
+      const nm = document.getElementById('apAddName');
+      const missing = !!v && !state.roster.map(x=>(x||'').trim()).includes(v);
+      if(missing){ nm.textContent = v; box.style.display = ''; }
+      else { box.style.display = 'none'; }
+    };
+    apInp.addEventListener('input', () => {
+      const v = apInp.value.trim();
+      toggleAdd();
+      if(v && state.roster.map(x=>(x||'').trim()).includes(v)){
+        state.anchorPerson = v;
+        computeSchedule(); save();
+        const sl = document.getElementById('syncLine');
+        if(sl) sl.innerHTML = syncText();
+        document.querySelectorAll('[data-ap]').forEach(c => c.classList.toggle('on', c.dataset.ap === v));
+      }
+    });
+    apInp.addEventListener('change', toggleAdd);
+    document.querySelectorAll('[data-ap]').forEach(c => c.addEventListener('click', () => {
+      apInp.value = c.dataset.ap;
+      state.anchorPerson = c.dataset.ap;
+      commit();
+    }));
+    const addBtn = document.getElementById('apAdd');
+    if(addBtn) addBtn.addEventListener('click', () => {
+      const v = apInp.value.trim();
+      if(!v) return;
+      if(!state.roster.map(x=>(x||'').trim()).includes(v)) state.roster.unshift(v);
+      state.anchorPerson = v;
+      commit();
+    });
+  }
+
+  /* 设定页：默认班次时长（仅改默认值，不重排已有班） */
+  document.querySelectorAll('#defDaysChips [data-dd]').forEach(c => c.addEventListener('click', () => {
+    const n = parseInt(c.dataset.dd, 10);
+    if(n >= 1 && n <= 365){ state.defaultDays = n; commit(); }
+  }));
+  const defInp = document.getElementById('defDaysInput');
+  if(defInp){
+    const applyDef = () => {
+      const n = parseInt(defInp.value, 10);
+      if(!Number.isFinite(n) || n < 1 || n > 365){
+        defInp.value = defaultDays();
+        return;
+      }
+      if(n !== state.defaultDays){ state.defaultDays = n; commit(); }
+    };
+    defInp.addEventListener('change', applyDef);
+    defInp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); defInp.blur(); } });
+  }
+
+  const applyAuto = document.getElementById('applyAutoRange');
+  if(applyAuto) applyAuto.addEventListener('click', () => {
+    const dd = defaultDays();
+    const changed = applyDefaultToAuto();
+    const msg = document.getElementById('rangeMsg');
+    if(msg) msg.textContent = changed
+      ? t('msg.applied',{n:changed,d:dd})
+      : t('msg.applyNone');
+  });
+
+  const clearOv = document.getElementById('clearOv');
+  if(clearOv) clearOv.addEventListener('click', async () => {
+    const ok = await askConfirm(t('confirm.clearOv'), t('confirm.clearOv.ok'));
+    if(!ok) return;
+    state.overrides = {};
+    state.shifts.forEach(s => { s.manual = false; });
+    commit();
+  });
+
+  const clearRange = document.getElementById('clearRange');
+  if(clearRange) clearRange.addEventListener('click', async () => {
+    const ok = await askConfirm(t('confirm.clearRange',{n:defaultDays()}), t('confirm.clearRange.ok'));
+    if(!ok) return;
+    restoreAllRanges();
+  });
+
+  const clearHo = document.getElementById('clearHo');
+  if(clearHo) clearHo.addEventListener('click', async () => {
+    const ok = await askConfirm(t('confirm.clearHo'), t('confirm.clearHo.ok'));
+    if(!ok) return;
+    state.handoverOverrides = {}; commit();
+  });
+
+  bindCloudEvents();
+
+  document.querySelectorAll('[data-roster]').forEach(inp => {
+    const i = parseInt(inp.dataset.roster,10);
+    const sync = () => {
+      const old = state.roster[i];
+      const val = inp.value.trim();
+      if(!val || val === old) return;
+      state.roster[i] = val;
+      if(state.anchorPerson === old) state.anchorPerson = val;
+      Object.keys(state.overrides).forEach(k => { if(state.overrides[k] === old) state.overrides[k] = val; });
+      state.shifts.forEach(s => { if(s.manual && s.person === old) s.person = val; });
+      computeSchedule(); save();
+    };
+    inp.addEventListener('input', sync);
+    inp.addEventListener('blur', sync);
+  });
+  document.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => moveRoster(parseInt(b.dataset.up,10), -1)));
+  document.querySelectorAll('[data-down]').forEach(b => b.addEventListener('click', () => moveRoster(parseInt(b.dataset.down,10), 1)));
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    if(state.roster.length <= 1) return;
+    const nm = state.roster[parseInt(b.dataset.del,10)] || '';
+    const ok = await askConfirm(t('confirm.delRoster',{n:nm}), t('confirm.delRoster.ok'));
+    if(!ok) return;
+    state.roster.splice(parseInt(b.dataset.del,10), 1);
+    if(!state.roster.includes(state.anchorPerson)) state.anchorPerson = state.roster[0];
+    commit();
+  }));
+  const addR = document.getElementById('addRoster');
+  if(addR) addR.addEventListener('click', () => { state.roster.push(t('roster.newName')); commit(); });
+
+  document.querySelectorAll('[data-togglesp]').forEach(b => b.addEventListener('click', () => {
+    const sp = state.specials.find(x => x.id === b.dataset.togglesp);
+    if(sp){ sp.on = !sp.on; commit(); }
+  }));
+  document.querySelectorAll('[data-editsp]').forEach(b => b.addEventListener('click', () => openSpecialEditor(b.dataset.editsp)));
+  document.querySelectorAll('[data-delsp]').forEach(b => b.addEventListener('click', () => {
+    state.specials = state.specials.filter(x => x.id !== b.dataset.delsp); commit();
+  }));
+  const addSp = document.getElementById('addSp');
+  if(addSp) addSp.addEventListener('click', openSpecialEditor);
+
+  const reset = document.getElementById('resetAll');
+  if(reset) reset.addEventListener('click', async () => {
+    const ok = await askConfirm(t('confirm.reset'), t('confirm.reset.ok'));
+    if(!ok) return;
+    const keepLang = L();
+    state = defaultState();
+    state.lang = keepLang;
+    commit();
+  });
+}
+
+function commit(){ save(); computeSchedule(); render(); scheduleCloudPush(); }
+function moveRoster(i, dir){
+  const j = i + dir;
+  if(j < 0 || j >= state.roster.length) return;
+  const a = state.roster;
+  [a[i], a[j]] = [a[j], a[i]];
+  commit();
+}
+function shiftMonth(n){
+  let y = calCursor.y, m = calCursor.m + n;
+  if(m < 1){ m = 12; y--; } if(m > 12){ m = 1; y++; }
+  calCursor = { y, m };
+  render();
+}
+
+/* ---------------- 定时器：倒计时 ---------------- */
+function startTimer(){
+  stopTimer();
+  timer = setInterval(() => {
+    const el = document.getElementById('cd');
+    if(!el){ stopTimer(); return; }
+    const s = slotNow(); if(!s) return;
+    const left = endMoment(s).getTime() - Date.now();
+    if(left <= 0){ stopTimer(); commit(); return; }
+    const d = Math.floor(left/86400000), h = Math.floor(left%86400000/3600000), mi = Math.floor(left%3600000/60000);
+    el.textContent = t('countdown',{d,h,m:mi});
+  }, 1000*20);
+}
+function stopTimer(){ if(timer){ clearInterval(timer); timer = null; } }
+
+/* ---------------- 弹层 ---------------- */
+const mask = document.getElementById('mask');
+const sheetEl = document.getElementById('sheet');
+let confirmResolve = null;
+function askConfirm(msg, okText){
+  return new Promise(resolve => {
+    confirmResolve = resolve;
+    openSheet(`
+      <div class="sheet-head"><div class="sheet-title">${esc(t('confirm.title'))}</div><button class="x" data-close>×</button></div>
+      <p style="font-size:13px;line-height:1.95;color:var(--ink2);margin:2px 0 10px;white-space:pre-line">${esc(msg)}</p>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="cfNo">${esc(t('btn.no'))}</button>
+        <button class="btn primary" id="cfYes">${esc(okText || t('btn.yes'))}</button>
+      </div>`);
+    sheetEl.querySelector('[data-close]').onclick = () => settleConfirm(false);
+    sheetEl.querySelector('#cfNo').onclick = () => settleConfirm(false);
+    sheetEl.querySelector('#cfYes').onclick = () => settleConfirm(true);
+  });
+}
+function settleConfirm(v){
+  const r = confirmResolve; confirmResolve = null;
+  closeSheet();
+  if(r) r(v);
+}
+function openSheet(html){
+  sheetEl.innerHTML = html;
+  /* 把内容放进独立滚动区，吸底操作栏（.sheet-actions）留作不滚动的页脚，
+     避免长文案把内容顶到操作栏下面、导致按钮点不到 */
+  const acts = Array.from(sheetEl.children).filter(el => el.classList.contains('sheet-actions'));
+  const others = Array.from(sheetEl.children).filter(el => !el.classList.contains('sheet-actions'));
+  if(others.length){
+    const body = document.createElement('div');
+    body.className = 'sheet-body';
+    others.forEach(el => body.appendChild(el));
+    sheetEl.insertBefore(body, sheetEl.firstChild);
+  }
+  acts.forEach(el => sheetEl.appendChild(el));
+  mask.classList.add('on');
+}
+function closeSheet(){
+  mask.classList.remove('on');
+  if(confirmResolve){ const r = confirmResolve; confirmResolve = null; r(false); }
+}
+mask.addEventListener('click', e => { if(e.target === mask) closeSheet(); });
+
+function openSlotEditor(start){
+  const s = SLOTS.find(x => x.start === start); if(!s) return;
+  const p = prevSlot(s);
+  const nx = nextSlot(s);
+  const hl = slotHandoverInfo(s);
+  const idx = state.shifts.findIndex(x => x.start === s.start);
+  const editable = idx >= 0;
+  const isBackward = !!s.backward;
+  sheetEl.dataset.start = s.start;
+  const dayOptions = [1,2,3,5,7];
+  const oldDefaultNote = (!s.rangeManual && !s.special.length && s.days !== defaultDays())
+    ? t('note.oldDefault', { a:s.days, b:defaultDays() })
+    : '';
+  openSheet(`
+    <div class="sheet-head"><div class="sheet-title">${esc(t('editor.title'))}${isBackward?' <span class="badge" style="font-size:11px">'+esc(t('editor.backward'))+'</span>':''}</div><button class="x" data-close>×</button></div>
+    <div class="kv"><span>${esc(t('kv.handover'))}</span><b id="hoVal">${md(hl.date)} ${hl.time}${hl.override?' <span class="ho-tag">'+esc(t('hoTag'))+'</span>':''}</b></div>
+    <div class="kv"><span>${esc(t('kv.range'))}</span><b>${esc(rangeDetail(s))}</b></div>
+    ${carveRow(s)}
+    <div class="kv"><span>${esc(t('kv.prev'))}</span><b>${p?esc(p.person):'—'}</b></div>
+    ${s.special.length?`<div class="kv"><span>${esc(t('kv.special'))}</span><b style="color:#a8626a">★ ${s.special.map(x=>esc(spPair(x))).join('・')}</b></div>`:''}
+
+    ${editable ? `
+    <label class="field-label" style="margin-top:14px">${esc(t('label.slotDays'))}</label>
+    <div class="chips" id="dayChips">
+      ${dayOptions.map(d=>`<button class="chip ${s.days===d?'on':''}" data-days="${d}">${esc(t('chip.slotDays',{n:d}))}</button>`).join('')}
+    </div>
+    <button class="setbtn" id="endDateBtn" style="width:100%;margin-top:10px;min-width:0"><b>${esc(t('btn.endDate',{d:md(s.end)}))}</b><i>▼</i></button>
+    ${s.special.length?`<div class="sp-lock" id="spLock">
+      <b>${esc(t('sp.rangeTitle',{d:rangeDetail(s)}))}</b>
+      <p>${esc(t('sp.rangeNote'))}</p>
+      <button class="btn ghost danger" id="spOffBtn" style="width:100%;margin-top:8px">${esc(t('btn.spOff'))}</button>
+    </div>`:''}
+    <div class="ho-note">${esc(isBackward ? t('note.backward') : t('note.forward'))}</div>
+    ${oldDefaultNote?`<div class="ho-note" style="color:#8a6d3b">${esc(oldDefaultNote)}</div>`:''}
+    ` : `<div class="ho-note" style="margin-top:12px">${esc(t('note.notEditable'))}</div>`}
+
+    <label class="field-label" style="margin-top:14px">${esc(t('label.person'))}</label>
+    <input class="input full" id="slotName" value="${esc(s.person)}" placeholder="${esc(t('ph.personName'))}">
+    <div class="chips">
+      ${state.roster.filter(Boolean).map(n=>`<button class="chip" data-name="${esc(n)}">${esc(n)}</button>`).join('')}
+    </div>
+    <div class="hint" style="margin-top:8px">${
+      s.spPerson
+        ? esc(t('hint.spPerson',{n:s.person}))
+        : (s.auto
+            ? esc(t('hint.autoPerson',{n:s.auto}))
+            : esc(t('hint.exhausted')))
+    }${nx?' '+esc(t('hint.nextHandover',{d:md(nx.start)})) : ''}</div>
+
+    <label class="field-label" style="margin-top:16px">${esc(t('label.hoOptional',{t:hh()}))}</label>
+    <div class="ho-btns">
+      <button class="btn ghost" id="hoDate">${esc(t('btn.hoDate'))}</button>
+      <button class="btn ghost" id="hoTime">${esc(t('btn.hoTime'))}</button>
+    </div>
+    ${hl.override?`<button class="btn ghost" id="hoReset" style="width:100%;margin-top:8px">${esc(t('btn.hoReset'))}</button>`:''}
+
+    ${editable ? `
+    <div class="ho-btns" style="margin-top:14px">
+      <button class="btn ghost" id="restoreSlot">${esc(t('btn.restoreSlot'))}</button>
+      <button class="btn ghost" id="addSlot">${esc(t('btn.addSlot'))}</button>
+      <button class="btn ghost danger" id="delSlot">${esc(t('btn.delSlot'))}</button>
+    </div>` : ''}
+    <div class="sheet-actions">
+      <button class="btn primary" id="saveSlot">${esc(t('btn.saveSlot'))}</button>
+    </div>`);
+  sheetEl.querySelector('[data-close]').addEventListener('click', closeSheet);
+  const nameInput = sheetEl.querySelector('#slotName');
+  if(nameInput) nameInput.addEventListener('focus', () => setTimeout(() => { try{ nameInput.scrollIntoView({block:'center'}); }catch(e){} }, 260));
+  sheetEl.querySelectorAll('.chip[data-name]').forEach(c => c.addEventListener('click', () => {
+    sheetEl.querySelector('#slotName').value = c.dataset.name;
+    sheetEl.querySelectorAll('.chip[data-name]').forEach(x => x.classList.toggle('on', x === c));
+  }));
+
+  sheetEl.querySelector('#saveSlot').addEventListener('click', () => {
+    const v = sheetEl.querySelector('#slotName').value.trim();
+    if(editable){
+      if(!v || v === s.auto){
+        s.manual = false;
+        if(s.spPerson) s.person = s.special[0].person.trim(); else s.person = s.auto;
+        if(s.spCarve) delete s.carvePersonManual;
+      }else{
+        s.person = v; s.manual = true;
+        if(s.spCarve) s.carvePersonManual = true;   /* 手动改过特殊日班的担当：不再回随长班 */
+      }
+      delete (state.overrides || {})[s.start];
+    }else{
+      if(!v) delete state.overrides[s.start];
+      else state.overrides[s.start] = v;
+    }
+    closeSheet(); commit();
+  });
+
+  if(editable){
+    const editorStart = s.start;
+    sheetEl.querySelectorAll('#dayChips [data-days]').forEach(b => b.addEventListener('click', () => {
+      setSlotDays(idx, parseInt(b.dataset.days, 10));
+      closeSheet(); openSlotEditor(editorStart);
+    }));
+    const endBtn = sheetEl.querySelector('#endDateBtn');
+    if(endBtn) endBtn.addEventListener('click', () => {
+      pickDate(s.end, d => {
+        setSlotEnd(idx, d);
+        closeSheet(); openSlotEditor(editorStart);
+      }, t('pick.endDate'));
+    });
+    const spOffBtn = sheetEl.querySelector('#spOffBtn');
+    if(spOffBtn) spOffBtn.addEventListener('click', async () => {
+      const ok = await askConfirm(t('confirm.spOff',{d:md(s.start)}), t('confirm.spOff.ok'));
+      if(!ok) return;
+      turnOffSpecialAt(s.start);
+      closeSheet(); commit();
+    });
+    const restoreBtn = sheetEl.querySelector('#restoreSlot');
+    if(restoreBtn) restoreBtn.addEventListener('click', () => {
+      closeSheet(); restoreSlotAuto(idx);
+    });
+    const addBtn = sheetEl.querySelector('#addSlot');
+    if(addBtn) addBtn.addEventListener('click', () => {
+      const nsStart = addSlotAfter(idx);
+      closeSheet();
+      if(nsStart) openSlotEditor(nsStart);
+    });
+    const delBtn = sheetEl.querySelector('#delSlot');
+    if(delBtn) delBtn.addEventListener('click', async () => {
+      const ok = await askConfirm(t('confirm.delSlot',{a:md(s.start),b:md(s.end)}), t('confirm.delSlot.ok'));
+      if(!ok) return;
+      closeSheet(); deleteSlot(idx);
+    });
+  }
+
+  const hoDateBtn = sheetEl.querySelector('#hoDate');
+  if(hoDateBtn) hoDateBtn.addEventListener('click', () => {
+    const cur = state.handoverOverrides[s.start] || (hl.date + 'T' + hl.time);
+    pickDate(cur.slice(0,10), d => {
+      const time = (state.handoverOverrides[s.start] || '').slice(11) || hh();
+      state.handoverOverrides[s.start] = d + 'T' + time;
+      save(); computeSchedule(); closeSheet(); openSlotEditor(s.start);
+    }, t('pick.hoDate'));
+  });
+  const hoTimeBtn = sheetEl.querySelector('#hoTime');
+  if(hoTimeBtn) hoTimeBtn.addEventListener('click', () => {
+    const cur = state.handoverOverrides[s.start] || (hl.date + 'T' + hl.time);
+    const [,t] = cur.split('T');
+    const [ch,cm] = t.split(':').map(Number);
+    pickHM(ch, cm, (h,m) => {
+      const date = (state.handoverOverrides[s.start] || '').slice(0,10) || hl.date;
+      state.handoverOverrides[s.start] = date + 'T' + pad(h) + ':' + pad(m);
+      save(); computeSchedule(); closeSheet(); openSlotEditor(s.start);
+    });
+  });
+  const hoResetBtn = sheetEl.querySelector('#hoReset');
+  if(hoResetBtn) hoResetBtn.addEventListener('click', () => {
+    delete state.handoverOverrides[s.start];
+    save(); computeSchedule(); closeSheet(); openSlotEditor(s.start);
+  });
+}
+
+function openDayInfo(ds){
+  const s = slotOfDay(ds);
+  if(!s){
+    const hasRoster = (state.roster || []).some(n => String(n || '').trim());
+    const cfgSps = specialsOn(ds);
+    openSheet(`<div class="sheet-head"><div class="sheet-title">${dateLong(ds)}${relSuffix(ds)}</div><button class="x" data-close>×</button></div>
+      ${cfgSps.length?`<div class="kv"><span>${esc(t('kv.special'))}</span><b style="color:#a8626a">★ ${cfgSps.map(x=>esc(spPair(x))).join('・')}${t('day.spBlank')}</b></div>`:''}
+      <div class="hint">${hasRoster ? esc(t('day.noSlot')) : esc(t('day.noRoster'))}</div>
+      <div class="sheet-actions">
+        <button class="btn ghost" data-close2>${esc(t('btn.close'))}</button>
+        ${hasRoster?`<button class="btn ghost" id="addDay">${esc(t('btn.addDay'))}</button>
+        <button class="btn primary" id="beginDay">${esc(t('btn.beginDay'))}</button>`:`<button class="btn primary" data-go-settings>${esc(t('btn.goSettingsSheet'))}</button>`}
+      </div>`);
+    bindClose();
+    const ad = sheetEl.querySelector('#addDay');
+    if(ad) ad.addEventListener('click', () => {
+      closeSheet();
+      const start = addSlotAtDate(ds);
+      openSlotEditor(start);
+    });
+    const bd = sheetEl.querySelector('#beginDay');
+    if(bd) bd.addEventListener('click', () => { closeSheet(); beginAt(ds); });
+    const gs = sheetEl.querySelector('[data-go-settings]');
+    if(gs) gs.addEventListener('click', () => { closeSheet(); go('settings'); });
+    return;
+  }
+  const p = prevSlot(s);
+  const idx = Math.max(1, dutyIndexAt(s, ds));
+  const blank = isBlankPerson(s);
+  openSheet(`
+    <div class="sheet-head"><div class="sheet-title">${dateLong(ds)}${relSuffix(ds)}</div><button class="x" data-close>×</button></div>
+    <div style="display:flex; align-items:center; gap:12px; margin:4px 0 14px">
+      <div style="font-family:'Noto Serif SC',serif; font-size:26px; color:${personColor(s.person)}">${blank?esc(t('unassigned')):esc(s.person)}</div>
+      <div class="badge">${daysBadge(s.days)}</div>
+    </div>
+    <div class="kv"><span>${esc(t('kv.range'))}</span><b>${t('day.rangeVal',{a:md(s.start),b:md(s.end),d:t('today.dayN',{n:idx})})}</b></div>
+    ${carveRow(s)}
+    <div class="kv"><span>${esc(t('kv.handover'))}</span><b>${md(handoverDate(s))} ${slotTimeLabel(s)}${(state.handoverOverrides||{})[s.start]?' <span class="ho-tag">'+esc(t('day.hoTag'))+'</span>':''}</b></div>
+    <div class="kv"><span>${esc(t('kv.prev'))}</span><b>${p?(isBlankPerson(p)?esc(t('unassigned')):esc(p.person)):'—'}</b></div>
+    ${s.special.length?`<div class="kv"><span>${esc(t('kv.special'))}</span><b style="color:#a8626a">★ ${s.special.map(x=>esc(spPair(x))).join('・')}</b></div>`:''}
+    ${blank?`<div class="hint" style="margin-top:8px">${esc(t('day.blankHint'))}</div>`:''}
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close2>${esc(t('btn.close'))}</button>
+      <button class="btn primary" id="goEdit">${blank?esc(t('btn.assignDay')):esc(t('btn.editSlot'))}</button>
+    </div>`);
+  bindClose();
+  sheetEl.querySelector('#goEdit').addEventListener('click', () => { closeSheet(); openSlotEditor(s.start); });
+}
+
+/* 把起算日设为指定日期并重建排班（会清空既有手动时长/近侍，需二次确认） */
+/* 关闭某个日期上的特殊日（保留条目为关闭状态，可在设定里重新开启） */
+function turnOffSpecialAt(ds){
+  const [y,m,dd] = ds.split('-').map(Number);
+  let changed = false;
+  (state.specials || []).forEach(x => {
+    if(!x || x.on === false) return;
+    if(x.kind === 'date' && x.date === ds){ x.on = false; changed = true; }
+    else if(x.kind === 'md' && x.m === m && x.d === dd){ x.on = false; changed = true; }
+    else if(x.kind === 'lunar' && SPRING[y] === ds){ x.on = false; changed = true; }
+  });
+  return changed;
+}
+
+async function beginAt(ds){
+  const ok = await askConfirm(t('confirm.beginAt',{d:ds}), t('confirm.beginAt.ok'));
+  if(!ok) return;
+  state.anchorDate = ds;
+  const first = (state.roster || []).map(x => String(x || '').trim()).find(Boolean);
+  if(first && (!state.anchorPerson || !state.roster.map(x=>String(x||'').trim()).includes(String(state.anchorPerson).trim()))){
+    state.anchorPerson = first;
+  }
+  state.shifts = [];
+  state.backwardMaterialized = false;
+  commit();
+  go('today');
+}
+function bindClose(){
+  sheetEl.querySelectorAll('[data-close],[data-close2]').forEach(b => b.addEventListener('click', closeSheet));
+}
+
+function openSpecialEditor(id){
+  const sp = id ? state.specials.find(x => x.id === id) : null;
+  if(!sp) return drawSpecialEditor({ kind:'md', name:'', date:'', end:'', m:null, d:null, em:null, ed:null, person:'' }, '');
+  const n = spLen(sp);
+  drawSpecialEditor({
+    kind: sp.kind, name: spName(sp), person: sp.person || '',
+    date: sp.kind === 'date' ? (sp.date || '') : '',
+    end: sp.kind === 'date' ? (sp.end || (sp.date ? spEndDate(sp, sp.date) : '')) : '',
+    m: sp.m || null, d: sp.d || null, em: sp.em || null, ed: sp.ed || null
+  }, sp.id);
+}
+
+function drawSpecialEditor(d, editId){
+  const isDate = d.kind === 'date';
+  let len = 1;
+  if(isDate && d.date){
+    const e = d.end || d.date;
+    len = Math.max(1, Math.round((parseYMD(e) - parseYMD(d.date)) / 864e5) + 1);
+  }else if(!isDate && d.m && d.d){
+    const s1 = new Date(2026, d.m-1, d.d, 12);
+    let e1 = new Date(2026, (d.em || d.m)-1, (d.ed || d.d), 12);
+    if(e1 < s1) e1 = new Date(2027, (d.em || d.m)-1, (d.ed || d.d), 12);
+    len = Math.round((e1 - s1) / 864e5) + 1;
+  }
+  const startLabel = isDate ? (d.date ? d.date.replace(/-/g,'/') : t('sp.pickDate'))
+                            : (d.m && d.d ? d.m + '/' + d.d : t('sp.pickMd'));
+  const endLabel = isDate ? (d.end ? d.end.replace(/-/g,'/') : t('sp.sameDay'))
+                          : ((d.em && d.ed) ? d.em + '/' + d.ed : t('sp.sameDay'));
+  openSheet(`
+    <div class="sheet-head"><div class="sheet-title">${esc(editId ? t('sp.titleEdit') : t('sp.title'))}</div><button class="x" data-close>×</button></div>
+    <label class="field-label">${esc(t('label.kind'))}</label>
+    <div class="seg" id="kindSeg">
+      <button data-kind="md" class="${d.kind==='md'?'on':''}">${esc(t('seg.md'))}</button>
+      <button data-kind="date" class="${d.kind==='date'?'on':''}">${esc(t('seg.date'))}</button>
+    </div>
+    <label class="field-label">${esc(t('label.spName'))}</label>
+    <input class="input full" id="spName" value="${esc(d.name)}" placeholder="${esc(t('ph.spName'))}">
+    <label class="field-label">${esc(t('sp.labelStart'))}</label>
+    <button class="setbtn" id="spStart" style="width:100%;min-width:0"><b>${esc(startLabel)}</b><i>▼</i></button>
+    <label class="field-label">${esc(t('sp.labelEnd'))}</label>
+    <button class="setbtn" id="spEnd" style="width:100%;min-width:0"><b>${esc(endLabel)}</b><i>▼</i></button>
+    <div class="ho-note" style="margin-top:8px">${esc(t('sp.daysLine',{n:len}))}${len>1?'':'・'+esc(t('sp.sameDay'))}</div>
+    <label class="field-label">${esc(t('label.spPerson'))}</label>
+    <input class="input full" id="spPerson" value="${esc(d.person)}" placeholder="${esc(t('ph.spPerson'))}">
+    <div class="chips">
+      ${state.roster.filter(Boolean).map(n=>`<button class="chip ${n===d.person?'on':''}" data-sp="${esc(n)}">${esc(n)}</button>`).join('')}
+    </div>
+    <div class="hint" id="spErr" style="color:#a8626a;min-height:16px"></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" data-close>${esc(t('btn.cancel'))}</button>
+      <button class="btn primary" id="spSave">${esc(editId ? t('btn.save') : t('btn.add'))}</button>
+    </div>`);
+  bindClose();
+  const nameEl = sheetEl.querySelector('#spName');
+  const errEl = sheetEl.querySelector('#spErr');
+  nameEl.addEventListener('input', () => { d.name = nameEl.value; });
+
+  sheetEl.querySelectorAll('#kindSeg button').forEach(b => b.addEventListener('click', () => {
+    d.kind = b.dataset.kind; d.name = nameEl.value; drawSpecialEditor(d, editId);
+  }));
+  sheetEl.querySelector('#spStart').addEventListener('click', () => {
+    d.name = nameEl.value;
+    if(isDate) pickDate(d.date, ds => { d.date = ds; if(!d.end || d.end < ds) d.end = ds; drawSpecialEditor(d, editId); }, t('sp.pickDate'));
+    else pickMonthDay(d.m, d.d, (m, dd) => {
+      d.m = m; d.d = dd;
+      if(!d.em || !d.ed || (d.em === d.m && d.ed < d.d)){ d.em = m; d.ed = dd; }
+      drawSpecialEditor(d, editId);
+    });
+  });
+  sheetEl.querySelector('#spEnd').addEventListener('click', () => {
+    d.name = nameEl.value;
+    if(isDate){
+      pickDate(d.end || d.date, ds => {
+        if(d.date && ds < d.date){ const tmp = d.date; d.date = ds; d.end = tmp; } else { d.end = ds; }
+        drawSpecialEditor(d, editId);
+      }, t('sp.pickDate'));
+    }else{
+      pickMonthDay(d.em || d.m, d.ed || d.d, (m, dd) => {
+        d.em = m; d.ed = dd;
+        if(d.m && d.d){
+          const s1 = new Date(2026, d.m-1, d.d, 12), e1 = new Date(2026, m-1, dd, 12);
+          if(e1 < s1){ d.m = m; d.d = dd; d.em = m; d.ed = dd; }  /* 结束早于开始：整段改成从新日算起 */
+        }
+        drawSpecialEditor(d, editId);
+      });
+    }
+  });
+  const pEl = sheetEl.querySelector('#spPerson');
+  if(pEl) pEl.addEventListener('input', () => { d.person = pEl.value.trim(); });
+  sheetEl.querySelectorAll('[data-sp]').forEach(c => c.addEventListener('click', () => {
+    pEl.value = c.dataset.sp;
+    d.person = c.dataset.sp;
+  }));
+  sheetEl.querySelector('#spSave').addEventListener('click', () => {
+    const name = (nameEl.value || '').trim() || String(d.name || '').trim();
+    const personEl = sheetEl.querySelector('#spPerson');
+    if(personEl) d.person = personEl.value.trim();
+    if(!name){ errEl.textContent = t('err.spName'); return; }
+    if(isDate){
+      if(!d.date){ errEl.textContent = t('err.spDate'); return; }
+      const endDs = d.end || d.date;
+      let a = d.date, b = endDs;
+      if(b < a){ const tmp = a; a = b; b = tmp; }   /* 结束早于开始：自动对调 */
+      const len = Math.round((parseYMD(b) - parseYMD(a)) / 864e5) + 1;
+      if(editId){
+        const sp = state.specials.find(x => x.id === editId);
+        if(sp){ sp.kind = 'date'; sp.date = a; sp.end = b; sp.len = len; sp.jp = name; sp.zh = name; sp.person = d.person || ''; }
+      }else{
+        state.specials.push({ id:'u'+Date.now(), kind:'date', date:a, end:b, len, jp:name, zh:name, on:true, person:d.person || '' });
+      }
+    }else{
+      if(!d.m || !d.d){ errEl.textContent = t('err.spMd'); return; }
+      const s1 = new Date(2026, d.m-1, d.d, 12);
+      let e1 = new Date(2026, (d.em || d.m)-1, (d.ed || d.d), 12);
+      if(e1 < s1) e1 = new Date(2027, (d.em || d.m)-1, (d.ed || d.d), 12);
+      const len = Math.round((e1 - s1) / 864e5) + 1;
+      if(editId){
+        const sp = state.specials.find(x => x.id === editId);
+        if(sp){ sp.kind = 'md'; sp.m = d.m; sp.d = d.d; sp.em = d.em || d.m; sp.ed = d.ed || d.d; sp.len = len; sp.jp = name; sp.zh = name; sp.person = d.person || ''; }
+      }else{
+        state.specials.push({ id:'u'+Date.now(), kind:'md', m:d.m, d:d.d, em:d.em||d.m, ed:d.ed||d.d, len,
+          jp:name, zh:name, on:true, person:d.person || '' });
+      }
+    }
+    closeSheet(); commit();
+  });
+}
+
+/* ---------------- 路由 ---------------- */
+const ROUTES = ['today','schedule','calendar','settings'];
+function go(r){
+  route = ROUTES.includes(r) ? r : 'today';
+  try{ if(location.hash !== '#' + route) history.replaceState(null, '', '#' + route); }catch(err){}
+  render();
+  const app = document.querySelector('.app');
+  if(app) app.scrollTop = 0;
+  if(window.pageYOffset) window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => {
+  const h = (location.hash || '').replace('#','');
+  if(h && h !== route && ROUTES.includes(h)){ route = h; render(); }
+});
+
+/* ---------------- 云端同步（Supabase 邮箱登录） ---------------- */
+let sbClient = null, sbCfg = null, cloudUser = null;
+let cloudStatus = { k:'cloud.status.loggedOut', vars:null }, lastSyncAt = null, sbSdkLoading = null;
+let pushTimer = null;
+
+function loadCfg(){
+  try { return JSON.parse(localStorage.getItem(CFG_LS) || 'null'); } catch(e){ return null; }
+}
+function saveCfg(cfg){
+  localStorage.setItem(CFG_LS, JSON.stringify(cfg));
+  sbCfg = cfg; sbClient = null;
+}
+function loadSbSdk(){
+  if(window.supabase) return Promise.resolve(window.supabase);
+  if(sbSdkLoading) return sbSdkLoading;
+  sbSdkLoading = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+    sc.onload = () => resolve(window.supabase);
+    sc.onerror = () => reject(new Error('sdk load failed'));
+    document.head.appendChild(sc);
+  });
+  return sbSdkLoading;
+}
+async function getSb(){
+  if(!sbCfg) sbCfg = loadCfg();
+  if(!sbCfg || !sbCfg.url || !sbCfg.anonKey) return null;
+  try{
+    const lib = await loadSbSdk();
+    if(!lib) return null;
+    if(!sbClient || sbClient._url !== sbCfg.url){
+      sbClient = lib.createClient(sbCfg.url, sbCfg.anonKey, {
+        auth: { persistSession:true, autoRefreshToken:true }
+      });
+      sbClient._url = sbCfg.url;
+    }
+    return sbClient;
+  }catch(e){ return null; }
+}
+
+function sbGuideHTML(){
+  return `<details class="guide">
+    <summary>${esc(t('guide.summary'))}</summary>
+    <div class="gbody">
+      <p>${t('guide.p1')}</p>
+      <p>${t('guide.p2')}</p>
+      <p>${t('guide.p3')}</p>
+      <pre>create table if not exists roster_state (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table roster_state enable row level security;
+create policy "本人读取" on roster_state
+  for select using (auth.uid() = user_id);
+create policy "本人新增" on roster_state
+  for insert with check (auth.uid() = user_id);
+create policy "本人更新" on roster_state
+  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);</pre>
+      <p>${t('guide.p4')}</p>
+      <p>${t('guide.p5')}</p>
+      <p>${t('guide.p6')}</p>
+      <p class="hint">${t('guide.note')}</p>
+    </div>
+  </details>`;
+}
+
+function cloudCardHTML(){
+  const cfg = sbCfg || loadCfg();
+  if(!cfg || !cfg.url || !cfg.anonKey){
+    return `<div class="card" id="cloudCard">
+      <h3>${esc(t('cloud.title'))}</h3>
+      <div class="hint">${esc(t('cloud.notCfg'))}</div>
+      <div class="fieldcol" style="margin-top:10px">
+        <label>${esc(t('label.sbUrl'))}</label>
+        <input class="input full" id="sbUrl" placeholder="https://xxxxxxxx.supabase.co" value="${esc(cfg && cfg.url || '')}">
+        <label>${esc(t('label.sbKey'))}</label>
+        <input class="input full" id="sbKey" placeholder="eyJhbGciOi..." value="${esc(cfg && cfg.anonKey || '')}">
+        <button class="btn primary" id="sbSaveCfg" style="margin-top:4px">${esc(t('btn.saveCfg'))}</button>
+      </div>
+      ${sbGuideHTML()}
+    </div>`;
+  }
+  if(!cloudUser){
+    return `<div class="card" id="cloudCard">
+      <h3>${esc(t('cloud.title'))}</h3>
+      <div class="hint">${esc(t('cloud.cfgHint'))}</div>
+      <div class="fieldcol" style="margin-top:10px">
+        <label>${esc(t('label.email'))}</label>
+        <input class="input full" id="sbEmail" type="email" placeholder="you@example.com" autocomplete="email">
+        <label>${esc(t('label.pass'))}</label>
+        <input class="input full" id="sbPass" type="password" placeholder="${esc(t('ph.pass'))}" autocomplete="current-password">
+        <div class="cloud-actions">
+          <button class="btn primary" id="sbLogin">${esc(t('btn.login'))}</button>
+          <button class="btn ghost" id="sbSignup">${esc(t('btn.signup'))}</button>
+        </div>
+        <div class="cloud-msg" id="sbMsg"></div>
+      </div>
+      ${sbGuideHTML()}
+    </div>`;
+  }
+  return `<div class="card" id="cloudCard">
+    <h3>${esc(t('cloud.title'))}</h3>
+    <div class="kv"><span>${esc(t('cloud.account'))}</span><b>${esc(cloudUser.email || cloudUser.id)}</b></div>
+    <div class="kv"><span>${esc(t('cloud.syncStatus'))}</span><b id="sbStatus">${esc(cloudStatusText())}</b></div>
+    <div class="kv"><span>${esc(t('cloud.lastSync'))}</span><b id="sbLastSync">${esc(fmtStamp(lastSyncAt))}</b></div>
+    <div class="hint" style="margin-top:10px">${esc(t('cloud.loggedHint'))}</div>
+    <div class="cloud-actions">
+      <button class="btn ghost" id="sbSyncNow">${esc(t('btn.syncNow'))}</button>
+      <button class="btn danger" id="sbLogout">${esc(t('btn.logout'))}</button>
+    </div>
+  </div>`;
+}
+
+function cloudMsg(txt, ok){
+  const el = document.getElementById('sbMsg');
+  if(el){ el.textContent = txt || ''; el.className = 'cloud-msg' + (ok ? ' ok' : ''); }
+}
+function cloudStatusText(){ return t(cloudStatus.k, cloudStatus.vars); }
+function setCloudStatus(k, vars){
+  cloudStatus = { k, vars:vars || null };
+  const el = document.getElementById('sbStatus');
+  if(el) el.textContent = cloudStatusText();
+}
+function setLastSync(){
+  lastSyncAt = Date.now();
+  const el = document.getElementById('sbLastSync');
+  if(el) el.textContent = fmtStamp(lastSyncAt);
+}
+
+function scheduleCloudPush(){
+  if(!cloudUser) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushCloud, 800);
+}
+async function pushCloud(){
+  const c = await getSb();
+  if(!c || !cloudUser) return;
+  setCloudStatus('cloud.status.syncing');
+  try{
+    const { error } = await c.from('roster_state').upsert({
+      user_id: cloudUser.id,
+      data: state,
+      updated_at: new Date().toISOString()
+    });
+    if(error) throw error;
+    setLastSync();
+    setCloudStatus('cloud.status.synced');
+  }catch(e){
+    setCloudStatus('cloud.status.syncFail', { e: (e && e.message) || e });
+  }
+}
+
+async function enterCloud(user){
+  cloudUser = user;
+  const c = await getSb();
+  if(!c){ setCloudStatus('cloud.status.noClient'); render(); return; }
+  setCloudStatus('cloud.status.reading');
+  try{
+    const { data, error } = await c.from('roster_state')
+      .select('data,updated_at').eq('user_id', user.id).maybeSingle();
+    if(error) throw error;
+    if(data && data.data && typeof data.data === 'object'){
+      const keepLang = L();
+      state = normalizeState(data.data);
+      if(!state.lang) state.lang = keepLang;
+      save(); computeSchedule();
+      if(data.updated_at) lastSyncAt = new Date(data.updated_at).getTime();
+      setCloudStatus('cloud.status.loaded');
+      render();
+    }else{
+      await pushCloud();
+      render();
+    }
+  }catch(e){
+    setCloudStatus('cloud.status.readFail', { e: (e && e.message) || e });
+    render();
+  }
+}
+
+function bindCloudEvents(){
+  const saveBtn = document.getElementById('sbSaveCfg');
+  if(saveBtn) saveBtn.addEventListener('click', async () => {
+    const url = (document.getElementById('sbUrl').value || '').trim();
+    const key = (document.getElementById('sbKey').value || '').trim();
+    if(!/^https?:\/\/.+\..+/.test(url)){ cloudMsg(t('cloud.msg.urlBad')); return; }
+    if(!key){ cloudMsg(t('cloud.msg.keyEmpty')); return; }
+    saveCfg({ url, anonKey:key });
+    render();
+    cloudMsg(t('cloud.msg.cfgSaved'), true);
+    const c = await getSb();
+    if(c){
+      c.auth.onAuthStateChange((ev, session) => {
+        if(ev === 'SIGNED_IN' && session && session.user) enterCloud(session.user);
+        if(ev === 'SIGNED_OUT'){ cloudUser = null; lastSyncAt = null; setCloudStatus('cloud.status.loggedOut'); render(); }
+      });
+      const { data } = await c.auth.getSession();
+      if(data.session && data.session.user) enterCloud(data.session.user);
+    }else{
+      cloudMsg(t('cloud.msg.sdkFail'));
+    }
+  });
+
+  const loginBtn = document.getElementById('sbLogin');
+  if(loginBtn) loginBtn.addEventListener('click', async () => {
+    const c = await getSb();
+    if(!c){ cloudMsg(t('cloud.msg.notReady')); return; }
+    const email = (document.getElementById('sbEmail').value || '').trim();
+    const pass = document.getElementById('sbPass').value || '';
+    if(!email || !pass){ cloudMsg(t('cloud.msg.needCred')); return; }
+    loginBtn.disabled = true;
+    const { error } = await c.auth.signInWithPassword({ email, password:pass });
+    loginBtn.disabled = false;
+    if(error) cloudMsg((error && error.message) || t('cloud.msg.loginFail'));
+  });
+
+  const signupBtn = document.getElementById('sbSignup');
+  if(signupBtn) signupBtn.addEventListener('click', async () => {
+    const c = await getSb();
+    if(!c){ cloudMsg(t('cloud.msg.notReady')); return; }
+    const email = (document.getElementById('sbEmail').value || '').trim();
+    const pass = document.getElementById('sbPass').value || '';
+    if(!email || pass.length < 6){ cloudMsg(t('cloud.msg.needCred6')); return; }
+    signupBtn.disabled = true;
+    const { data, error } = await c.auth.signUp({ email, password:pass });
+    signupBtn.disabled = false;
+    if(error){ cloudMsg((error && error.message) || t('cloud.msg.signupFail')); return; }
+    if(data.session && data.session.user){
+      enterCloud(data.session.user);
+    }else{
+      cloudMsg(t('cloud.msg.signupOk'), true);
+    }
+  });
+
+  const syncBtn = document.getElementById('sbSyncNow');
+  if(syncBtn) syncBtn.addEventListener('click', async () => {
+    await pushCloud();
+  });
+
+  const logoutBtn = document.getElementById('sbLogout');
+  if(logoutBtn) logoutBtn.addEventListener('click', async () => {
+    const c = await getSb();
+    if(c) await c.auth.signOut();
+    cloudUser = null; lastSyncAt = null;
+    setCloudStatus('cloud.status.loggedOut');
+    render();
+    cloudMsg(t('cloud.msg.loggedOut'), true);
+  });
+}
+
+async function initCloud(){
+  sbCfg = loadCfg();
+  const c = await getSb();
+  if(!c) return;
+  c.auth.onAuthStateChange((ev, session) => {
+    if(ev === 'SIGNED_IN' && session && session.user) enterCloud(session.user);
+    if(ev === 'SIGNED_OUT'){ cloudUser = null; lastSyncAt = null; setCloudStatus('cloud.status.loggedOut'); render(); }
+  });
+  const { data } = await c.auth.getSession();
+  if(data.session && data.session.user) enterCloud(data.session.user);
+}
+
+/* ---------------- 启动 ---------------- */
+load();
+save(); /* 把迁移结果（如旧数据缺 lang / defaultDays）立即落盘 */
+computeSchedule();
+go((location.hash || '').replace('#','') || 'today');
+initCloud();
+</script>
+</body>
+</html>
